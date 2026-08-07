@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Große Roh- und Transferdateien liegen in Zenodo bzw. GitHub Releases.
+data/firm_years.json
+data/firm_years_labels.json
+data/sec_submissions_*.zip
+data/bank_transfer_*.zip
+data/portable_full/
+data/portable_json_only/
+
+# Lokale Laufartefakte.
+out/
+*.sqlite3
+*.log
+checkpoint.json
+.convert.lock

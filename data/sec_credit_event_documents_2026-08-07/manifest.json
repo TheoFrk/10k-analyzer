@@ -1,0 +1,37 @@
+{
+  "documents": {
+    "archive": {
+      "bytes": 12028221,
+      "filename": "sec_credit_event_documents.zip",
+      "sha256": "23ccf0aac5ec5069627647fd103033e80495adc5d1e165721a197f4c120f13a9"
+    },
+    "full_submission_fallbacks": 120,
+    "index": {
+      "bytes": 546881,
+      "filename": "document_index.csv",
+      "sha256": "63d90d207c3fe2bbd6416c22b05c86cbbe0ca80605885718109befadfcbdf779"
+    },
+    "metadata_missing_fallbacks": 108,
+    "primary_404_fallbacks": 12,
+    "primary_documents": 1553,
+    "rows": 1673,
+    "tree_sha256": "a52a6afbc1ec96d9eb2c042e1551b439a98b1af9fd05ec2a69e7d361b67c3c56",
+    "uncompressed_bytes": 68901503
+  },
+  "extractor_version": "1.0.0",
+  "format": "sec_credit_event_source_documents",
+  "retrieval": {
+    "completed_date": "2026-08-07",
+    "requests_per_second": 5.0,
+    "source_host": "www.sec.gov",
+    "user_agent": "OpenAI-Codex/1.0 research@openai.com"
+  },
+  "schema_version": 1,
+  "source_candidate_bundle": {
+    "candidate_bundle": "sec_credit_events_2026-08-07",
+    "candidate_csv_sha256": "4dcf36af5e688ab426530fb172b618579f9743d026b170813d4df610a2a3dfbf",
+    "candidate_manifest_sha256": "f231d178a0c1e261295eae8e2b9c3cbdcee2d0315cbc1dfe6c8a58ef43ce2630",
+    "source_snapshot_date": "2026-08-07"
+  },
+  "warning_de": "Die Dokumente belegen SEC-Meldungen, sind aber bis zur inhaltlichen Prüfung keine fertigen Insolvenz- oder Zahlungsausfall-Labels."
+}

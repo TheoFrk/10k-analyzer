@@ -1,0 +1,83 @@
+{
+  "candidates": {
+    "bytes": 966937,
+    "candidate_event_date_range": {
+      "maximum": "2026-08-04",
+      "minimum": "1994-01-02"
+    },
+    "event_kind_counts": {
+      "bankruptcy_or_receivership_candidate": 336,
+      "legacy_bankruptcy_candidate": 163,
+      "material_financial_obligation_trigger_candidate": 1280
+    },
+    "filename": "sec_credit_event_candidates.csv",
+    "item_counts": {
+      "1.03": 336,
+      "2.04": 1280,
+      "3": 163
+    },
+    "rows": 1779,
+    "sha256": "4dcf36af5e688ab426530fb172b618579f9743d026b170813d4df610a2a3dfbf",
+    "unique_ciks": 810
+  },
+  "coverage": {
+    "bytes": 1168765,
+    "entities_with_candidates": 810,
+    "filename": "sec_issuer_coverage.csv",
+    "rows": 5169,
+    "sec_entities_found": 5169,
+    "sha256": "01c54623c2a19c44ff2a694e4b576e08aff84d8c024d33aba572bb77ae4fa7a8"
+  },
+  "extractor_version": "1.0.0",
+  "format": "sec_credit_event_candidates",
+  "methodology": {
+    "candidate_event_date_rule": "valid_report_date_not_after_filing_date_else_filing_date",
+    "event_qualifies": null,
+    "item_mapping": {
+      "1.03": "bankruptcy_or_receivership_candidate",
+      "2.04": "material_financial_obligation_trigger_candidate",
+      "legacy_3_before_2004-08-23": "legacy_bankruptcy_candidate"
+    },
+    "item_matching": "exact_comma_separated_tokens",
+    "modern_item_scheme_start": "2004-08-23",
+    "report_date_quality_rule": "flag_missing_invalid_future_or_more_than_366_days_stale",
+    "review_status": "unreviewed",
+    "warnings_de": [
+      "Alle Zeilen sind ungeprüfte Kandidaten, keine fertigen Default-Labels.",
+      "Item 1.03 kann Folge- oder Planbestätigungsberichte enthalten.",
+      "Item 2.04 umfasst auch Covenant-, Beschleunigungs- oder strittige Trigger und ist nicht automatisch ein Zahlungsausfall.",
+      "Eine fehlende Kandidatenzeile darf nur mit ausreichendem Coverage-Nachweis als negativ verwendet werden.",
+      "AAER-Auffälligkeit und Kreditereignisse sind getrennte Zielgrößen."
+    ]
+  },
+  "processing": {
+    "auxiliary_members_processed": 2533,
+    "base_members_missing": 0,
+    "base_members_processed": 5169,
+    "duplicate_candidates_ignored": 0,
+    "duplicate_filings_ignored": 12,
+    "filings_processed": 6040080,
+    "invalid_filing_dates": 0
+  },
+  "schema_version": 1,
+  "source": {
+    "archive_bytes": 1556242184,
+    "archive_filename": "sec_submissions_2026-08-07.zip",
+    "archive_members": 985480,
+    "archive_sha256": "9ca4642200dbcc450df46184c933ae3a1b40a0ccbd9d11354493df92f1ddd610",
+    "last_modified": "Fri, 07 Aug 2026 04:46:11 GMT",
+    "snapshot_date": "2026-08-07",
+    "url": "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip"
+  },
+  "target_population": {
+    "definition": "portable_source_A",
+    "portable_bundle": {
+      "manifest_sha256": "1ad618d28ac7913173df405a008a4e75c2c409c196b20f496d966f069e6168ff",
+      "path": "portable_full"
+    },
+    "portable_rows_scanned": 84203,
+    "source_scope": "A",
+    "target_ciks": 5169,
+    "target_ciks_sha256": "f0fe35aab445bf55adc3e5645980300cc812f1c24d4f99ad4aa1f6c988a3a45d"
+  }
+}
