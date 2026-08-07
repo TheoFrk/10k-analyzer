@@ -44,6 +44,26 @@ Spalten umgeordnet und 64,54 % der Finanzwerte selektiv mit Faktor 1.000 skalier
 Hash-, Header-, Populations- und Erwartungswerttests verhindern ein unbemerktes Training
 auf dieser Fassung.
 
+Für Offline-Transfer und reproduzierbares Training bündelt Release
+[`pd-model-v1.1.0`](https://github.com/TheoFrk/10k-analyzer/releases/tag/pd-model-v1.1.0)
+diese Daten in `bankruptcy_pd_training_v1.jsonl.gz`. Das deterministische,
+streambare Format enthält als ersten Datensatz ein Manifest mit Quell-URL, Commit,
+Hashes, CC-BY-4.0-Attribution, Zieldefinition und Split-Erwartungen. Danach folgen die
+78.682 Beobachtungen mit anonymisierter Firmenkennung, Jahr, X1–X18, abgeleitetem
+Folgejahr-Target und festem Zeitsplit. Die Rohwerte bleiben erhalten, obwohl das
+aktuelle Modell X8 nicht nutzt; dadurch können transparente Feature-Änderungen später
+neu geprüft werden.
+
+`status_label` wird bewusst nicht in das Trainingsasset übernommen. Sein Informations-
+gehalt ist vollständig durch das leakage-sicher abgeleitete Target und die Provenienz
+dokumentiert; als Eingabefeld könnte es dagegen die spätere Insolvenz schon in frühen
+Jahren verraten. Die Autoren-CSV bleibt als optionaler Audit-/Neuaufbaupfad gepinnt,
+ist für normales Offline-Training aber nicht erforderlich.
+
+Das Einzelasset gilt ausschließlich für dieses Chapter-7/11-Target. Es ist kein Merge
+mit AAER-Labels, SEC-8-K-Kandidaten oder dem Loughran-McDonald-Wörterbuch und kann keine
+breitere Zahlungsausfall-PD begründen.
+
 ## Zeitdesign und Kalibrierung
 
 | Stufe | Jahre | Beobachtungen | Insolvenzen | Rate |
@@ -128,15 +148,26 @@ keine Ratingklassen und keine Annahme-/Ablehnungsgrenzen.
 ## Reproduzierbarkeit
 
 ```bash
-python3 download_pd_data.py --output data/american_bankruptcy_dataset.csv
-python3 pd_dataset.py data/american_bankruptcy_dataset.csv
+python3 pd_training_file.py verify data/bankruptcy_pd_training_v1.jsonl.gz
+python3 pd_training_file.py summary data/bankruptcy_pd_training_v1.jsonl.gz
 python3 pd_train.py \
-  --data data/american_bankruptcy_dataset.csv \
+  --training-file data/bankruptcy_pd_training_v1.jsonl.gz \
   --output models/american_listed_bankruptcy_pd12m_v1.json
 python3 pd_score.py examples/pd_model/apple_2024_request.json --human
 ```
 
-Das Modellartefakt ist deterministisch. Erwarteter SHA-256:
+Optionaler Neuaufbau aus der gepinnten Autorenquelle:
+
+```bash
+python3 download_pd_data.py --output data/american_bankruptcy_dataset.csv
+python3 pd_training_file.py build \
+  data/american_bankruptcy_dataset.csv \
+  out/bankruptcy_pd_training_v1.jsonl.gz
+python3 pd_training_file.py verify out/bankruptcy_pd_training_v1.jsonl.gz
+```
+
+v1.1.0 ändert nur Transport und Offline-Reproduktion. Modell-ID, Parameter und
+Modellversion bleiben v1.0.0; das Modellartefakt ist byteidentisch. Erwarteter SHA-256:
 `c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`.
 
 Die Apple-Zahlen stammen aus dem

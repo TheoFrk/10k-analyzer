@@ -1,21 +1,186 @@
 """Expected-value and reproducibility tests for :mod:`pd_train`."""
 
+import contextlib
 import copy
 import hashlib
+import io
 import math
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import pd_dataset
 import pd_train
+import pd_training_file
 
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "data" / "american_bankruptcy_dataset.csv"
+TRAINING_FILE = ROOT / "data" / "bankruptcy_pd_training_v1.jsonl.gz"
 RELEASED_MODEL = ROOT / "models" / "american_listed_bankruptcy_pd12m_v1.json"
 RELEASED_SIDECAR = RELEASED_MODEL.with_name(RELEASED_MODEL.name + ".sha256")
 EXPECTED_MODEL_SHA256 = "c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895"
+
+
+class TrainingSourceCLITests(unittest.TestCase):
+    """Require exactly one input form and dispatch it without changing training."""
+
+    def test_parser_requires_exactly_one_training_source(self) -> None:
+        parser = pd_train.build_parser()
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                parser.parse_args(("--output", "model.json"))
+            with self.assertRaises(SystemExit):
+                parser.parse_args(
+                    (
+                        "--data",
+                        "source.csv",
+                        "--training-file",
+                        "training.jsonl.gz",
+                        "--output",
+                        "model.json",
+                    )
+                )
+
+        csv_args = parser.parse_args(
+            ("--data", "source.csv", "--output", "model.json")
+        )
+        self.assertEqual(Path("source.csv"), csv_args.data)
+        self.assertIsNone(csv_args.training_file)
+
+        file_args = parser.parse_args(
+            ("--training-file", "training.jsonl.gz", "--output", "model.json")
+        )
+        self.assertIsNone(file_args.data)
+        self.assertEqual(Path("training.jsonl.gz"), file_args.training_file)
+
+    @staticmethod
+    def _minimal_artifact() -> dict[str, object]:
+        return {
+            "evaluation": {
+                "splits": {
+                    "test": {
+                        "rows": 12_282,
+                        "events": 119,
+                        "roc_auc": 0.75,
+                        "average_precision": 0.02,
+                        "mean_predicted_probability": 0.008,
+                        "observed_event_rate": 0.009,
+                    }
+                }
+            }
+        }
+
+    def test_main_dispatches_legacy_csv_path(self) -> None:
+        artifact = self._minimal_artifact()
+        with (
+            mock.patch.object(pd_train, "train_model", return_value=artifact) as train_csv,
+            mock.patch.object(pd_train, "train_model_from_training_file") as train_file,
+            mock.patch.object(
+                pd_train,
+                "write_artifact",
+                return_value=(Path("model.json"), Path("model.json.sha256"), "abc"),
+            ),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            result = pd_train.main(
+                ("--data", "source.csv", "--output", "model.json")
+            )
+        self.assertEqual(0, result)
+        train_csv.assert_called_once_with(
+            Path("source.csv"),
+            require_canonical_hash=True,
+            require_canonical_counts=True,
+        )
+        train_file.assert_not_called()
+
+    def test_main_dispatches_single_training_file_and_test_override(self) -> None:
+        artifact = self._minimal_artifact()
+        with (
+            mock.patch.object(pd_train, "train_model") as train_csv,
+            mock.patch.object(
+                pd_train,
+                "train_model_from_training_file",
+                return_value=artifact,
+            ) as train_file,
+            mock.patch.object(
+                pd_train,
+                "write_artifact",
+                return_value=(Path("model.json"), Path("model.json.sha256"), "abc"),
+            ),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            result = pd_train.main(
+                (
+                    "--training-file",
+                    "training.jsonl.gz",
+                    "--output",
+                    "model.json",
+                    "--allow-noncanonical-data",
+                )
+            )
+        self.assertEqual(0, result)
+        train_csv.assert_not_called()
+        train_file.assert_called_once_with(
+            Path("training.jsonl.gz"),
+            require_canonical=False,
+        )
+
+    def test_main_reports_controlled_training_file_error(self) -> None:
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(
+                pd_train,
+                "train_model_from_training_file",
+                side_effect=pd_training_file.PDTrainingFileError("Prüfsumme falsch"),
+            ),
+            contextlib.redirect_stderr(stderr),
+        ):
+            result = pd_train.main(
+                (
+                    "--training-file",
+                    "training.jsonl.gz",
+                    "--output",
+                    "model.json",
+                )
+            )
+        self.assertEqual(2, result)
+        self.assertEqual(
+            "Training fehlgeschlagen: Prüfsumme falsch\n",
+            stderr.getvalue(),
+        )
+
+
+class CanonicalInputIdentityTests(unittest.TestCase):
+    """Never let an unchecked research run impersonate the pinned release."""
+
+    def test_canonical_input_does_not_change_release_artifact(self) -> None:
+        artifact = {
+            "model_id": pd_train.MODEL_ID,
+            "training_design": {"classifier": "unchanged"},
+        }
+        before = copy.deepcopy(artifact)
+        pd_train._mark_noncanonical_research_artifact(
+            artifact,
+            canonical_input_verified=True,
+        )
+        self.assertEqual(before, artifact)
+
+    def test_noncanonical_input_gets_unambiguous_research_markers(self) -> None:
+        artifact = {
+            "model_id": pd_train.MODEL_ID,
+            "training_design": {"classifier": "unchanged"},
+        }
+        pd_train._mark_noncanonical_research_artifact(
+            artifact,
+            canonical_input_verified=False,
+        )
+        self.assertEqual(
+            f"{pd_train.MODEL_ID}-NONCANONICAL-RESEARCH-ONLY",
+            artifact["model_id"],
+        )
+        self.assertFalse(artifact["canonical_release_input_verified"])
 
 
 class WilsonIntervalTests(unittest.TestCase):
@@ -186,6 +351,67 @@ class ArtifactSerializationTests(unittest.TestCase):
         for value in (math.nan, math.inf, -math.inf):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 pd_train.serialize_artifact({"value": value})
+
+
+@unittest.skipUnless(TRAINING_FILE.is_file(), "einzelne Trainingsdatei ist nicht lokal vorhanden")
+class ConsolidatedTrainingFileReproductionTests(unittest.TestCase):
+    """Pin the consolidated-file path to the exact released model bytes."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.artifact = pd_train.train_model_from_training_file(TRAINING_FILE)
+        cls.payload = pd_train.serialize_artifact(cls.artifact)
+        cls.digest = hashlib.sha256(cls.payload).hexdigest()
+
+    def test_training_file_reproduces_released_bytes_and_hash(self) -> None:
+        self.assertEqual(EXPECTED_MODEL_SHA256, self.digest)
+        self.assertEqual(RELEASED_MODEL.read_bytes(), self.payload)
+        self.assertEqual(
+            f"{EXPECTED_MODEL_SHA256}  {RELEASED_MODEL.name}\n",
+            RELEASED_SIDECAR.read_text(encoding="utf-8"),
+        )
+
+    def test_training_file_keeps_original_source_provenance(self) -> None:
+        provenance = self.artifact["data_provenance"]
+        self.assertEqual(pd_dataset.CANONICAL_SOURCE_URL, provenance["source_url"])
+        self.assertEqual(pd_dataset.CANONICAL_SHA256, provenance["source_sha256"])
+        self.assertEqual(pd_dataset.CANONICAL_ROW_COUNT, provenance["rows"])
+
+
+@unittest.skipUnless(
+    SOURCE.is_file() and TRAINING_FILE.is_file(),
+    "CSV und einzelne Trainingsdatei sind nicht beide lokal vorhanden",
+)
+class TrainingSourceEquivalenceTests(unittest.TestCase):
+    """Compare every observation before relying on model-byte equivalence."""
+
+    def test_sources_have_identical_ordered_observations_and_audit(self) -> None:
+        csv_observations = pd_dataset.load_observations(
+            SOURCE,
+            require_canonical_hash=True,
+            require_canonical_counts=True,
+        )
+        manifest, file_observations = pd_training_file.load_training_file(
+            TRAINING_FILE,
+            require_canonical=True,
+        )
+        self.assertEqual(len(csv_observations), len(file_observations))
+        for index, (csv_row, file_row) in enumerate(
+            zip(csv_observations, file_observations)
+        ):
+            if csv_row != file_row:
+                self.fail(
+                    f"Beobachtung {index} unterscheidet sich: "
+                    f"CSV={csv_row!r}, Trainingsdatei={file_row!r}"
+                )
+        self.assertEqual(
+            pd_dataset.build_audit(
+                SOURCE,
+                verify_hash=True,
+                require_canonical_counts=True,
+            ),
+            manifest["data_audit"],
+        )
 
 
 @unittest.skipUnless(SOURCE.is_file(), "kanonische Realdaten sind nicht lokal vorhanden")

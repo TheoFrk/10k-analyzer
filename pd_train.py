@@ -23,6 +23,7 @@ from typing import Iterable, Optional, Sequence
 import pd_dataset
 import pd_features
 import pd_math
+import pd_training_file
 
 
 MODEL_SCHEMA_VERSION = 1
@@ -201,13 +202,49 @@ def train_model(
     require_canonical_hash: bool = True,
     require_canonical_counts: bool = True,
 ) -> dict[str, object]:
-    """Fit the complete frozen model and return its finite JSON artifact."""
+    """Fit the complete frozen model from the authors' CSV source."""
     source = Path(source_csv)
     observations = pd_dataset.load_observations(
         source,
         require_canonical_hash=require_canonical_hash,
         require_canonical_counts=require_canonical_counts,
     )
+    data_audit = pd_dataset.build_audit(
+        source,
+        verify_hash=require_canonical_hash,
+        require_canonical_counts=require_canonical_counts,
+    )
+    return _train_model_from_loaded(
+        observations,
+        data_audit,
+        canonical_input_verified=require_canonical_hash and require_canonical_counts,
+    )
+
+
+def train_model_from_training_file(
+    training_file: Path | str,
+    *,
+    require_canonical: bool = True,
+) -> dict[str, object]:
+    """Fit the frozen model from one validated, self-contained training file."""
+    manifest, observations = pd_training_file.load_training_file(
+        training_file,
+        require_canonical=require_canonical,
+    )
+    return _train_model_from_loaded(
+        observations,
+        manifest["data_audit"],
+        canonical_input_verified=require_canonical,
+    )
+
+
+def _train_model_from_loaded(
+    observations: Sequence[pd_dataset.BankruptcyObservation],
+    data_audit: dict[str, object],
+    *,
+    canonical_input_verified: bool,
+) -> dict[str, object]:
+    """Fit the frozen model from already validated observations and provenance."""
     splits = pd_dataset.split_observations(observations)
     transformer = pd_features.PDFeatureTransformer().fit(
         observation.raw_features for observation in splits["train"]
@@ -254,11 +291,6 @@ def train_model(
         name: _metrics(labels[name], raw_probabilities[name], calibrated[name], keys[name])
         for name in ("train", "calibration", "test")
     }
-    data_audit = pd_dataset.build_audit(
-        source,
-        verify_hash=require_canonical_hash,
-        require_canonical_counts=require_canonical_counts,
-    )
     artifact = {
         "schema_version": MODEL_SCHEMA_VERSION,
         "model_id": MODEL_ID,
@@ -331,11 +363,27 @@ def train_model(
             "Ein Score ist weder Kreditentscheidung noch regulatorisch freigegebenes Rating und erfordert fachliche Prüfung.",
         ],
     }
+    _mark_noncanonical_research_artifact(
+        artifact,
+        canonical_input_verified=canonical_input_verified,
+    )
     try:
         json.dumps(artifact, ensure_ascii=False, sort_keys=True, allow_nan=False)
     except (TypeError, ValueError) as exc:
         raise PDTrainingError("Modellartefakt enthält nicht-JSON-fähige Werte") from exc
     return artifact
+
+
+def _mark_noncanonical_research_artifact(
+    artifact: dict[str, object],
+    *,
+    canonical_input_verified: bool,
+) -> None:
+    """Make an unverified research run impossible to confuse with the release."""
+    if canonical_input_verified:
+        return
+    artifact["model_id"] = f"{MODEL_ID}-NONCANONICAL-RESEARCH-ONLY"
+    artifact["canonical_release_input_verified"] = False
 
 
 def serialize_artifact(artifact: dict[str, object]) -> bytes:
@@ -368,12 +416,25 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Kalibriertes 12M-Insolvenzmodell reproduzierbar trainieren."
     )
-    parser.add_argument("--data", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--data",
+        type=Path,
+        help="Kanonische Autoren-CSV (Legacy-Reproduktions-/Konverterpfad).",
+    )
+    source.add_argument(
+        "--training-file",
+        type=Path,
+        help="Bevorzugt: einzelne, mit pd_training_file.py erzeugte Trainingsdatei.",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--allow-noncanonical-data",
         action="store_true",
-        help="Nur für kontrollierte Tests; deaktiviert den gepinnten Quellhash.",
+        help=(
+            "Nur für kontrollierte Tests; lockert Release-Pins und markiert das Ergebnis "
+            "eindeutig als nichtkanonisches Forschungsartefakt."
+        ),
     )
     return parser
 
@@ -381,17 +442,24 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[list[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        artifact = train_model(
-            args.data,
-            require_canonical_hash=not args.allow_noncanonical_data,
-            require_canonical_counts=not args.allow_noncanonical_data,
-        )
+        if args.training_file is not None:
+            artifact = train_model_from_training_file(
+                args.training_file,
+                require_canonical=not args.allow_noncanonical_data,
+            )
+        else:
+            artifact = train_model(
+                args.data,
+                require_canonical_hash=not args.allow_noncanonical_data,
+                require_canonical_counts=not args.allow_noncanonical_data,
+            )
         target, sidecar, digest = write_artifact(artifact, args.output)
     except (
         OSError,
         pd_dataset.PDDatasetError,
         pd_features.FeatureDataError,
         pd_math.PDMathError,
+        pd_training_file.PDTrainingFileError,
         PDTrainingError,
     ) as exc:
         sys.stderr.write(f"Training fehlgeschlagen: {exc}\n")

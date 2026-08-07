@@ -40,7 +40,8 @@ project or its candidate-event methodology.
 The calibrated bankruptcy research model is trained on the anonymized dataset
 described in:
 
-> Giulia Lombardo, Gianmarco Adosoglou, Panos M. Pardalos, and Alessandro Poggi,
+> Gianfranco Lombardo, Mattia Pellegrino, George Adosoglou, Stefano Cagnoni,
+> Panos M. Pardalos, and Agostino Poggi,
 > **Machine Learning for Bankruptcy Prediction in the American Stock Market:
 > Dataset and Benchmarks**, Future Internet 14(8), 244 (2022),
 > <https://doi.org/10.3390/fi14080244>.
@@ -60,6 +61,21 @@ market value is excluded; train-only ratios, winsorisation and standardisation a
 created; an unweighted L2-logistic model and a separate Platt calibrator are fitted;
 and derived model/evaluation artifacts are generated. Company identifiers remain
 anonymized. No endorsement by the dataset authors is implied.
+
+The derived release asset `bankruptcy_pd_training_v1.jsonl.gz` is a deterministic,
+gzip-compressed JSON Lines representation for this bankruptcy target. Its manifest
+retains the source URL, pinned commit, source and payload hashes, CC BY 4.0 license URI,
+attribution, transformation description, target definition, and temporal split
+expectations. Observation records retain raw X1--X18 values, the leakage-safe
+next-year target, and the assigned split. The source `status_label` is intentionally
+omitted because it labels every historical row of a company that later failed and
+would expose future information if treated as a feature.
+
+This single-file representation does not combine the American Bankruptcy Dataset
+with AAER labels, SEC candidate events, or the Loughran-McDonald dictionary. Those
+sources represent different targets or inputs and retain their own provenance and
+usage terms. The pinned authors' CSV remains an optional audit and rebuild source;
+normal offline model reproduction uses the derived file directly.
 
 The upstream CSV revision introduced in April 2024 is not used because its field order
 and numeric scaling fail this project's pinned schema and value checks. The release
