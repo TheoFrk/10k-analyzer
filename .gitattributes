@@ -1,0 +1,5 @@
+# Preserve authoritative source bytes and avoid line-ending normalization.
+data/Loughran-McDonald_MasterDictionary_*.csv binary
+data/aaer_mark5.csv binary
+
+*.zip binary
