@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "request_id": "apple-2024-sec-10k",
+  "as_of_date": "2024-11-01",
+  "entity": {
+    "name": "Apple Inc.",
+    "cik": "0000320193",
+    "is_fictional": false
+  },
+  "financial_statement": {
+    "fiscal_year": 2024,
+    "statement_date": "2024-09-28",
+    "currency": "USD",
+    "unit": "millions",
+    "values": {
+      "current_assets": 152987,
+      "cost_of_goods_sold": 210352,
+      "depreciation_and_amortization": 11445,
+      "ebitda": 134661,
+      "inventory": 7286,
+      "net_income": 93736,
+      "total_receivables": 33410,
+      "net_sales": 391035,
+      "total_assets": 364980,
+      "long_term_debt": 85750,
+      "ebit": 123216,
+      "gross_profit": 180683,
+      "current_liabilities": 176392,
+      "retained_earnings": -19154,
+      "total_revenue": 391035,
+      "total_liabilities": 308030,
+      "operating_expenses": 57467
+    }
+  },
+  "provenance": {
+    "source_type": "SEC 10-K",
+    "filing_date": "2024-11-01",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+    "notes": "Apple FY2024 line items in USD millions; EBITDA = operating income plus depreciation and amortization."
+  }
+}

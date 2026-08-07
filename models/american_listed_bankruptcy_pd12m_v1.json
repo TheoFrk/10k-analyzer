@@ -1,0 +1,1034 @@
+{
+  "calibrator": {
+    "calibration_count": 10473,
+    "calibration_event_rate": 0.008307075336579777,
+    "intercept": -0.05263803953678806,
+    "iterations": 5,
+    "l2_penalty": 1e-06,
+    "slope": 0.9711705524533708,
+    "type": "platt_sigmoid"
+  },
+  "classifier": {
+    "coefficient_feature_order": [
+      "log_total_assets",
+      "log_total_revenue",
+      "current_ratio",
+      "working_capital_to_assets",
+      "current_assets_to_assets",
+      "current_liabilities_to_assets",
+      "liabilities_to_assets",
+      "long_term_debt_to_assets",
+      "retained_earnings_to_assets",
+      "ebit_to_assets",
+      "ebitda_to_assets",
+      "net_income_to_assets",
+      "revenue_to_assets",
+      "net_sales_to_assets",
+      "gross_margin",
+      "ebit_margin",
+      "ebitda_margin",
+      "net_margin",
+      "cogs_to_revenue",
+      "operating_expenses_to_revenue",
+      "depreciation_to_revenue",
+      "inventory_to_revenue",
+      "receivables_to_revenue",
+      "net_sales_to_revenue",
+      "inventory_to_cogs",
+      "receivables_to_net_sales",
+      "missing_input_fraction",
+      "invalid_denominator_fraction"
+    ],
+    "coefficients": [
+      -0.040206824437664566,
+      -0.028167562458645226,
+      -0.1821911792555074,
+      -0.047074504045700426,
+      -0.04503453826747789,
+      0.03381511463453441,
+      0.06314374035314427,
+      0.1185982644280466,
+      0.006748366159782329,
+      0.003904318607726338,
+      0.008090018455419198,
+      -0.0286034302887854,
+      0.053523033145824336,
+      0.053523033145824336,
+      -0.026558126410477403,
+      -0.001816516774843958,
+      -0.0030619262929774582,
+      -0.0033364805846834264,
+      0.02658726390658314,
+      0.003072827081928684,
+      0.036489419605155705,
+      0.039083393967342915,
+      -0.04602736407384973,
+      0.0,
+      -0.0010365319804357667,
+      -0.04602736407384973,
+      0.0,
+      0.0
+    ],
+    "intercept": -5.022561122523723,
+    "iterations": 4,
+    "l2_penalty": 0.01,
+    "training_objective": 0.041444917070790815
+  },
+  "data_provenance": {
+    "bankruptcy_events": 609,
+    "companies": 8971,
+    "events_by_implied_year": {
+      "2000": 3,
+      "2001": 7,
+      "2002": 10,
+      "2003": 17,
+      "2004": 29,
+      "2005": 46,
+      "2006": 40,
+      "2007": 51,
+      "2008": 59,
+      "2009": 58,
+      "2010": 23,
+      "2011": 35,
+      "2012": 25,
+      "2013": 26,
+      "2014": 28,
+      "2015": 33,
+      "2016": 33,
+      "2017": 29,
+      "2018": 21,
+      "2019": 36
+    },
+    "rows": 78682,
+    "source_bytes": 13196887,
+    "source_sha256": "1aff805af8d2f4368ffcd876814a4589e09905a9cbac289a7b780ed0f7a2478a",
+    "source_url": "https://raw.githubusercontent.com/sowide/bankruptcy_dataset/6317c5a9a9acfb9bbd34efb111ca6fb9711c1e96/american_bankruptcy_dataset.csv",
+    "splits": {
+      "calibration": {
+        "event_rate": 0.008307075336579777,
+        "events": 87,
+        "fiscal_years": [
+          2012,
+          2014
+        ],
+        "rows": 10473
+      },
+      "test": {
+        "event_rate": 0.009688975736850675,
+        "events": 119,
+        "fiscal_years": [
+          2015,
+          2018
+        ],
+        "rows": 12282
+      },
+      "train": {
+        "event_rate": 0.0072058218749441235,
+        "events": 403,
+        "fiscal_years": [
+          1999,
+          2011
+        ],
+        "rows": 55927
+      }
+    },
+    "target_definition": "1 only on the final observed firm-year of a company whose company-level status_label is failed; implied bankruptcy year is fiscal_year + 1"
+  },
+  "evaluation": {
+    "metric_note": "Average precision uses grouped non-interpolated AP; ECE uses equal-width bins. Low-default bins are additionally reported at decision-relevant probability ranges.",
+    "primary_split": "test",
+    "primary_split_untouched": true,
+    "splits": {
+      "calibration": {
+        "average_precision": 0.02012332585111832,
+        "brier_null_constant_observed_rate": 0.008238067835932164,
+        "brier_score": 0.008231354093823574,
+        "brier_skill_vs_constant_observed_rate": 0.0008149656257145921,
+        "ece_20_equal_width": 0.0005058721317001508,
+        "event_rate_baseline_average_precision": 0.008307075336579777,
+        "events": 87,
+        "log_loss": 0.04660361134294885,
+        "low_default_calibration_bins": [
+          {
+            "count": 130,
+            "events": 0,
+            "lower_inclusive": 0.0,
+            "mean_probability": 0.0020748683646334078,
+            "observed_event_rate": 0.0,
+            "observed_rate_wilson95": [
+              0.0,
+              0.028701561194431423
+            ],
+            "upper": 0.0025,
+            "upper_inclusive": false
+          },
+          {
+            "count": 1070,
+            "events": 1,
+            "lower_inclusive": 0.0025,
+            "mean_probability": 0.004204276234869408,
+            "observed_event_rate": 0.0009345794392523365,
+            "observed_rate_wilson95": [
+              0.00016499527392179998,
+              0.0052747824257670245
+            ],
+            "upper": 0.005,
+            "upper_inclusive": false
+          },
+          {
+            "count": 7994,
+            "events": 59,
+            "lower_inclusive": 0.005,
+            "mean_probability": 0.007155896022646899,
+            "observed_event_rate": 0.0073805354015511635,
+            "observed_rate_wilson95": [
+              0.005726437444063453,
+              0.00950785538957569
+            ],
+            "upper": 0.01,
+            "upper_inclusive": false
+          },
+          {
+            "count": 909,
+            "events": 22,
+            "lower_inclusive": 0.01,
+            "mean_probability": 0.012473806552094102,
+            "observed_event_rate": 0.0242024202420242,
+            "observed_rate_wilson95": [
+              0.016036420241268813,
+              0.036372964059155945
+            ],
+            "upper": 0.02,
+            "upper_inclusive": false
+          },
+          {
+            "count": 314,
+            "events": 4,
+            "lower_inclusive": 0.02,
+            "mean_probability": 0.03197379870283834,
+            "observed_event_rate": 0.012738853503184714,
+            "observed_rate_wilson95": [
+              0.004964741206776976,
+              0.03229112486126269
+            ],
+            "upper": 0.05,
+            "upper_inclusive": false
+          },
+          {
+            "count": 55,
+            "events": 1,
+            "lower_inclusive": 0.05,
+            "mean_probability": 0.06447283097370772,
+            "observed_event_rate": 0.01818181818181818,
+            "observed_rate_wilson95": [
+              0.003216780454841077,
+              0.09605776062162397
+            ],
+            "upper": 0.1,
+            "upper_inclusive": false
+          },
+          {
+            "count": 1,
+            "events": 0,
+            "lower_inclusive": 0.1,
+            "mean_probability": 0.10299734403804665,
+            "observed_event_rate": 0.0,
+            "observed_rate_wilson95": [
+              0.0,
+              0.7934506856227626
+            ],
+            "upper": 1.0,
+            "upper_inclusive": true
+          }
+        ],
+        "mean_predicted_probability": 0.00830707602978026,
+        "mean_prediction_inside_observed_wilson95": true,
+        "observed_event_rate": 0.008307075336579777,
+        "observed_event_rate_wilson95": [
+          0.006740051481187345,
+          0.01023466933707657
+        ],
+        "observed_to_expected_ratio": 0.9999999165530109,
+        "precision_top_1_percent": {
+          "boundary_score": 0.04172167486038277,
+          "boundary_tied": false,
+          "observation_count": 10473,
+          "positive_count": 3,
+          "precision": 0.02857142857142857,
+          "selected_count": 105
+        },
+        "precision_top_5_percent": {
+          "boundary_score": 0.014962630444870364,
+          "boundary_tied": false,
+          "observation_count": 10473,
+          "positive_count": 12,
+          "precision": 0.022900763358778626,
+          "selected_count": 524
+        },
+        "predicted_events": 87.00000725988866,
+        "roc_auc": 0.752444161127601,
+        "rows": 10473,
+        "uncalibrated": {
+          "brier_score": 0.008231820138416798,
+          "log_loss": 0.04663248330215744,
+          "mean_predicted_probability": 0.007657454315927591
+        }
+      },
+      "test": {
+        "average_precision": 0.02525254639432346,
+        "brier_null_constant_observed_rate": 0.009595099486021394,
+        "brier_score": 0.009577575313613348,
+        "brier_skill_vs_constant_observed_rate": 0.001826366931742207,
+        "ece_20_equal_width": 0.001661173356555012,
+        "event_rate_baseline_average_precision": 0.009688975736850675,
+        "events": 119,
+        "log_loss": 0.052969097167305385,
+        "low_default_calibration_bins": [
+          {
+            "count": 129,
+            "events": 1,
+            "lower_inclusive": 0.0,
+            "mean_probability": 0.0020947961877066604,
+            "observed_event_rate": 0.007751937984496124,
+            "observed_rate_wilson95": [
+              0.0013697205909803702,
+              0.042603440141760235
+            ],
+            "upper": 0.0025,
+            "upper_inclusive": false
+          },
+          {
+            "count": 1156,
+            "events": 2,
+            "lower_inclusive": 0.0025,
+            "mean_probability": 0.0040819943455398305,
+            "observed_event_rate": 0.0017301038062283738,
+            "observed_rate_wilson95": [
+              0.0004745851542068847,
+              0.006286217161539941
+            ],
+            "upper": 0.005,
+            "upper_inclusive": false
+          },
+          {
+            "count": 9605,
+            "events": 77,
+            "lower_inclusive": 0.005,
+            "mean_probability": 0.007239984144980386,
+            "observed_event_rate": 0.00801665799062988,
+            "observed_rate_wilson95": [
+              0.00641948802338997,
+              0.010007201863953248
+            ],
+            "upper": 0.01,
+            "upper_inclusive": false
+          },
+          {
+            "count": 1034,
+            "events": 32,
+            "lower_inclusive": 0.01,
+            "mean_probability": 0.012442463830672644,
+            "observed_event_rate": 0.030947775628626693,
+            "observed_rate_wilson95": [
+              0.02200595356821107,
+              0.04336189066667122
+            ],
+            "upper": 0.02,
+            "upper_inclusive": false
+          },
+          {
+            "count": 315,
+            "events": 5,
+            "lower_inclusive": 0.02,
+            "mean_probability": 0.03204645739125313,
+            "observed_event_rate": 0.015873015873015872,
+            "observed_rate_wilson95": [
+              0.006798568059109717,
+              0.03661316036507273
+            ],
+            "upper": 0.05,
+            "upper_inclusive": false
+          },
+          {
+            "count": 40,
+            "events": 2,
+            "lower_inclusive": 0.05,
+            "mean_probability": 0.06410711559581785,
+            "observed_event_rate": 0.05,
+            "observed_rate_wilson95": [
+              0.013820667386148344,
+              0.16503877369140962
+            ],
+            "upper": 0.1,
+            "upper_inclusive": false
+          },
+          {
+            "count": 3,
+            "events": 0,
+            "lower_inclusive": 0.1,
+            "mean_probability": 0.10915003491042902,
+            "observed_event_rate": 0.0,
+            "observed_rate_wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ],
+            "upper": 1.0,
+            "upper_inclusive": true
+          }
+        ],
+        "mean_predicted_probability": 0.008173012399602594,
+        "mean_prediction_inside_observed_wilson95": true,
+        "observed_event_rate": 0.009688975736850675,
+        "observed_event_rate_wilson95": [
+          0.00810342198989936,
+          0.011581144153273729
+        ],
+        "observed_to_expected_ratio": 1.1854840373571187,
+        "precision_top_1_percent": {
+          "boundary_score": 0.03749921172501044,
+          "boundary_tied": false,
+          "observation_count": 12282,
+          "positive_count": 2,
+          "precision": 0.016260162601626018,
+          "selected_count": 123
+        },
+        "precision_top_5_percent": {
+          "boundary_score": 0.013680361164610199,
+          "boundary_tied": false,
+          "observation_count": 12282,
+          "positive_count": 18,
+          "precision": 0.02926829268292683,
+          "selected_count": 615
+        },
+        "predicted_events": 100.38093829191907,
+        "roc_auc": 0.7583385898962067,
+        "rows": 12282,
+        "uncalibrated": {
+          "brier_score": 0.009580692174440882,
+          "log_loss": 0.05311677462725324,
+          "mean_predicted_probability": 0.007523708552774271
+        }
+      },
+      "train": {
+        "average_precision": 0.01965107560464864,
+        "brier_null_constant_observed_rate": 0.0071538980060507,
+        "brier_score": 0.007134992229769563,
+        "brier_skill_vs_constant_observed_rate": 0.00264272376614072,
+        "ece_20_equal_width": 0.0006399198344277253,
+        "event_rate_baseline_average_precision": 0.0072058218749441235,
+        "events": 403,
+        "log_loss": 0.0411231285519403,
+        "low_default_calibration_bins": [
+          {
+            "count": 705,
+            "events": 0,
+            "lower_inclusive": 0.0,
+            "mean_probability": 0.0020846026719327213,
+            "observed_event_rate": 0.0,
+            "observed_rate_wilson95": [
+              0.0,
+              0.0054193483929187705
+            ],
+            "upper": 0.0025,
+            "upper_inclusive": false
+          },
+          {
+            "count": 5686,
+            "events": 7,
+            "lower_inclusive": 0.0025,
+            "mean_probability": 0.0041577696428658495,
+            "observed_event_rate": 0.0012310939148786493,
+            "observed_rate_wilson95": [
+              0.0005964767052776879,
+              0.0025391921793158096
+            ],
+            "upper": 0.005,
+            "upper_inclusive": false
+          },
+          {
+            "count": 43462,
+            "events": 251,
+            "lower_inclusive": 0.005,
+            "mean_probability": 0.007236841198023837,
+            "observed_event_rate": 0.005775159909806268,
+            "observed_rate_wilson95": [
+              0.0051051429674227895,
+              0.006532534846773576
+            ],
+            "upper": 0.01,
+            "upper_inclusive": false
+          },
+          {
+            "count": 5016,
+            "events": 124,
+            "lower_inclusive": 0.01,
+            "mean_probability": 0.012289070963413178,
+            "observed_event_rate": 0.024720893141945772,
+            "observed_rate_wilson95": [
+              0.02077387119693301,
+              0.02939533452134059
+            ],
+            "upper": 0.02,
+            "upper_inclusive": false
+          },
+          {
+            "count": 901,
+            "events": 20,
+            "lower_inclusive": 0.02,
+            "mean_probability": 0.030442466408244304,
+            "observed_event_rate": 0.022197558268590455,
+            "observed_rate_wilson95": [
+              0.014414749732392759,
+              0.03403733918695667
+            ],
+            "upper": 0.05,
+            "upper_inclusive": false
+          },
+          {
+            "count": 156,
+            "events": 1,
+            "lower_inclusive": 0.05,
+            "mean_probability": 0.06382591539674935,
+            "observed_event_rate": 0.00641025641025641,
+            "observed_rate_wilson95": [
+              0.0011324653171247909,
+              0.035412864435195084
+            ],
+            "upper": 0.1,
+            "upper_inclusive": false
+          },
+          {
+            "count": 1,
+            "events": 0,
+            "lower_inclusive": 0.1,
+            "mean_probability": 0.12299637028242624,
+            "observed_event_rate": 0.0,
+            "observed_rate_wilson95": [
+              0.0,
+              0.7934506856227626
+            ],
+            "upper": 1.0,
+            "upper_inclusive": true
+          }
+        ],
+        "mean_predicted_probability": 0.007845741709371926,
+        "mean_prediction_inside_observed_wilson95": true,
+        "observed_event_rate": 0.0072058218749441235,
+        "observed_event_rate_wilson95": [
+          0.006537890558403188,
+          0.007941445666440545
+        ],
+        "observed_to_expected_ratio": 0.918437305466811,
+        "precision_top_1_percent": {
+          "boundary_score": 0.030278453307339255,
+          "boundary_tied": false,
+          "observation_count": 55927,
+          "positive_count": 13,
+          "precision": 0.023214285714285715,
+          "selected_count": 560
+        },
+        "precision_top_5_percent": {
+          "boundary_score": 0.012358577337632641,
+          "boundary_tied": false,
+          "observation_count": 55927,
+          "positive_count": 67,
+          "precision": 0.023954236682159458,
+          "selected_count": 2797
+        },
+        "predicted_events": 438.7887965800437,
+        "roc_auc": 0.7671833680935237,
+        "rows": 55927,
+        "uncalibrated": {
+          "brier_score": 0.007135232732118417,
+          "log_loss": 0.041073615709107815,
+          "mean_predicted_probability": 0.007205821957760193
+        }
+      }
+    }
+  },
+  "features": {
+    "definitions": [
+      {
+        "description_de": "Logarithmierte Bilanzsumme; reduziert reine Größeneffekte und Ausreißer.",
+        "formula": "log(1 + X10)",
+        "label_de": "Unternehmensgröße (Vermögen)",
+        "name": "log_total_assets"
+      },
+      {
+        "description_de": "Logarithmierter Gesamtumsatz als zweite, marktwertfreie Größenkennzahl.",
+        "formula": "log(1 + X16)",
+        "label_de": "Unternehmensgröße (Umsatz)",
+        "name": "log_total_revenue"
+      },
+      {
+        "description_de": "Kurzfristiges Vermögen je Einheit kurzfristiger Verbindlichkeiten.",
+        "formula": "X1 / X14",
+        "label_de": "Liquiditätsgrad",
+        "name": "current_ratio"
+      },
+      {
+        "description_de": "Kurzfristiger Finanzierungspuffer relativ zur Bilanzsumme.",
+        "formula": "(X1 - X14) / X10",
+        "label_de": "Nettoumlaufvermögen zu Vermögen",
+        "name": "working_capital_to_assets"
+      },
+      {
+        "description_de": "Anteil kurzfristig gebundener Vermögenswerte an der Bilanzsumme.",
+        "formula": "X1 / X10",
+        "label_de": "Kurzfristiges Vermögen zu Vermögen",
+        "name": "current_assets_to_assets"
+      },
+      {
+        "description_de": "Kurzfristiger Verpflichtungsdruck relativ zur Bilanzsumme.",
+        "formula": "X14 / X10",
+        "label_de": "Kurzfristige Verbindlichkeiten zu Vermögen",
+        "name": "current_liabilities_to_assets"
+      },
+      {
+        "description_de": "Gesamte Verbindlichkeiten relativ zur Bilanzsumme.",
+        "formula": "X17 / X10",
+        "label_de": "Gesamtverschuldungsquote",
+        "name": "liabilities_to_assets"
+      },
+      {
+        "description_de": "Langfristige Finanzverbindlichkeiten relativ zur Bilanzsumme.",
+        "formula": "X11 / X10",
+        "label_de": "Langfristige Schuldenquote",
+        "name": "long_term_debt_to_assets"
+      },
+      {
+        "description_de": "Kumulierte Innenfinanzierung relativ zur Bilanzsumme.",
+        "formula": "X15 / X10",
+        "label_de": "Gewinnrücklagen zu Vermögen",
+        "name": "retained_earnings_to_assets"
+      },
+      {
+        "description_de": "EBIT relativ zur Bilanzsumme.",
+        "formula": "X12 / X10",
+        "label_de": "Operative Gesamtkapitalrendite",
+        "name": "ebit_to_assets"
+      },
+      {
+        "description_de": "Operatives Ergebnis vor Abschreibungen relativ zur Bilanzsumme.",
+        "formula": "X4 / X10",
+        "label_de": "EBITDA zu Vermögen",
+        "name": "ebitda_to_assets"
+      },
+      {
+        "description_de": "Jahresüberschuss relativ zur Bilanzsumme.",
+        "formula": "X6 / X10",
+        "label_de": "Nettorendite auf Vermögen",
+        "name": "net_income_to_assets"
+      },
+      {
+        "description_de": "Gesamtumsatz je Einheit Vermögen.",
+        "formula": "X16 / X10",
+        "label_de": "Kapitalumschlag",
+        "name": "revenue_to_assets"
+      },
+      {
+        "description_de": "Nettoverkaufserlöse je Einheit Vermögen.",
+        "formula": "X9 / X10",
+        "label_de": "Nettoverkaufsumschlag",
+        "name": "net_sales_to_assets"
+      },
+      {
+        "description_de": "Bruttoergebnis relativ zum Gesamtumsatz.",
+        "formula": "X13 / X16",
+        "label_de": "Bruttomarge",
+        "name": "gross_margin"
+      },
+      {
+        "description_de": "EBIT relativ zum Gesamtumsatz.",
+        "formula": "X12 / X16",
+        "label_de": "EBIT-Marge",
+        "name": "ebit_margin"
+      },
+      {
+        "description_de": "EBITDA relativ zum Gesamtumsatz.",
+        "formula": "X4 / X16",
+        "label_de": "EBITDA-Marge",
+        "name": "ebitda_margin"
+      },
+      {
+        "description_de": "Jahresüberschuss relativ zum Gesamtumsatz.",
+        "formula": "X6 / X16",
+        "label_de": "Nettomarge",
+        "name": "net_margin"
+      },
+      {
+        "description_de": "Herstellungskosten relativ zum Gesamtumsatz.",
+        "formula": "X2 / X16",
+        "label_de": "Herstellungskostenquote",
+        "name": "cogs_to_revenue"
+      },
+      {
+        "description_de": "Betriebsaufwendungen relativ zum Gesamtumsatz.",
+        "formula": "X18 / X16",
+        "label_de": "Betriebsaufwandsquote",
+        "name": "operating_expenses_to_revenue"
+      },
+      {
+        "description_de": "Abschreibungen und Amortisation relativ zum Gesamtumsatz.",
+        "formula": "X3 / X16",
+        "label_de": "Abschreibungsquote",
+        "name": "depreciation_to_revenue"
+      },
+      {
+        "description_de": "Vorräte relativ zum Gesamtumsatz.",
+        "formula": "X5 / X16",
+        "label_de": "Vorratsbindung",
+        "name": "inventory_to_revenue"
+      },
+      {
+        "description_de": "Forderungen relativ zum Gesamtumsatz.",
+        "formula": "X7 / X16",
+        "label_de": "Forderungsbindung",
+        "name": "receivables_to_revenue"
+      },
+      {
+        "description_de": "Nettoverkaufserlöse relativ zum ausgewiesenen Gesamtumsatz.",
+        "formula": "X9 / X16",
+        "label_de": "Nettoverkauf zu Gesamtumsatz",
+        "name": "net_sales_to_revenue"
+      },
+      {
+        "description_de": "Vorratsbestand relativ zu den jährlichen Herstellungskosten.",
+        "formula": "X5 / X2",
+        "label_de": "Vorräte zu Herstellungskosten",
+        "name": "inventory_to_cogs"
+      },
+      {
+        "description_de": "Forderungsbestand relativ zu den Nettoverkaufserlösen.",
+        "formula": "X7 / X9",
+        "label_de": "Forderungen zu Nettoverkauf",
+        "name": "receivables_to_net_sales"
+      },
+      {
+        "description_de": "Datenqualitätsindikator; X8 zählt bewusst nicht als fehlend.",
+        "formula": "missing(X1..X18 ohne X8) / 17",
+        "label_de": "Anteil fehlender Eingabewerte",
+        "name": "missing_input_fraction"
+      },
+      {
+        "description_de": "Kennzeichnet Kennzahlen, die wegen fehlender oder nichtpositiver Nenner neutralisiert wurden.",
+        "formula": "nonpositive_or_missing(X2,X9,X10,X14,X16) / 5",
+        "label_de": "Anteil unbrauchbarer Nenner",
+        "name": "invalid_denominator_fraction"
+      }
+    ],
+    "market_value_required": false,
+    "raw_unit": "USD millions, matching the source dataset convention",
+    "transformer": {
+      "feature_names": [
+        "log_total_assets",
+        "log_total_revenue",
+        "current_ratio",
+        "working_capital_to_assets",
+        "current_assets_to_assets",
+        "current_liabilities_to_assets",
+        "liabilities_to_assets",
+        "long_term_debt_to_assets",
+        "retained_earnings_to_assets",
+        "ebit_to_assets",
+        "ebitda_to_assets",
+        "net_income_to_assets",
+        "revenue_to_assets",
+        "net_sales_to_assets",
+        "gross_margin",
+        "ebit_margin",
+        "ebitda_margin",
+        "net_margin",
+        "cogs_to_revenue",
+        "operating_expenses_to_revenue",
+        "depreciation_to_revenue",
+        "inventory_to_revenue",
+        "receivables_to_revenue",
+        "net_sales_to_revenue",
+        "inventory_to_cogs",
+        "receivables_to_net_sales",
+        "missing_input_fraction",
+        "invalid_denominator_fraction"
+      ],
+      "feature_version": "american_bankruptcy_ratios_v1",
+      "market_value_x8_required": false,
+      "schema_version": 1,
+      "statistics": [
+        {
+          "mean": 5.191523766214601,
+          "name": "log_total_assets",
+          "scale": 2.2874125058031956,
+          "winsor_lower": 0.23744085601503417,
+          "winsor_upper": 10.46501465434992
+        },
+        {
+          "mean": 4.992318091442001,
+          "name": "log_total_revenue",
+          "scale": 2.403793633539616,
+          "winsor_lower": 0.04783732941416013,
+          "winsor_upper": 10.36967373818354
+        },
+        {
+          "mean": 2.8097410033826256,
+          "name": "current_ratio",
+          "scale": 3.0246822786420546,
+          "winsor_lower": 0.04698712905398804,
+          "winsor_upper": 19.617068072624445
+        },
+        {
+          "mean": 0.13284972245714066,
+          "name": "working_capital_to_assets",
+          "scale": 0.7725564713248169,
+          "winsor_lower": -5.761673879403047,
+          "winsor_upper": 0.8702166601287861
+        },
+        {
+          "mean": 0.5193539597155642,
+          "name": "current_assets_to_assets",
+          "scale": 0.2565155330688039,
+          "winsor_lower": 0.04682064762463991,
+          "winsor_upper": 0.9857829583925584
+        },
+        {
+          "mean": 0.38509374411631164,
+          "name": "current_liabilities_to_assets",
+          "scale": 0.7504971201555143,
+          "winsor_lower": 0.029606090814688485,
+          "winsor_upper": 6.2956219655114465
+        },
+        {
+          "mean": 0.6641371526898617,
+          "name": "liabilities_to_assets",
+          "scale": 0.9788213210235183,
+          "winsor_lower": 0.04703662405495687,
+          "winsor_upper": 8.184016962579776
+        },
+        {
+          "mean": 0.17779930274185654,
+          "name": "long_term_debt_to_assets",
+          "scale": 0.2408204915929306,
+          "winsor_lower": 0.0,
+          "winsor_upper": 1.3540918399259843
+        },
+        {
+          "mean": -2.526644453910047,
+          "name": "retained_earnings_to_assets",
+          "scale": 10.137262662229999,
+          "winsor_lower": -79.40663651875178,
+          "winsor_upper": 0.9132011779431255
+        },
+        {
+          "mean": -0.1248180565290368,
+          "name": "ebit_to_assets",
+          "scale": 0.654920929086237,
+          "winsor_lower": -4.7184880609823825,
+          "winsor_upper": 0.3725613249458771
+        },
+        {
+          "mean": -0.07140522465384971,
+          "name": "ebitda_to_assets",
+          "scale": 0.6334432491264194,
+          "winsor_lower": -4.551027006751688,
+          "winsor_upper": 0.4248865106195574
+        },
+        {
+          "mean": -0.21301582747057143,
+          "name": "net_income_to_assets",
+          "scale": 0.85425413692193,
+          "winsor_lower": -6.375545288952161,
+          "winsor_upper": 0.3716777274423751
+        },
+        {
+          "mean": 1.136967968140061,
+          "name": "revenue_to_assets",
+          "scale": 0.9117848211618628,
+          "winsor_lower": 0.009944354191327755,
+          "winsor_upper": 4.933697065180343
+        },
+        {
+          "mean": 1.136967968140061,
+          "name": "net_sales_to_assets",
+          "scale": 0.9117848211618628,
+          "winsor_lower": 0.009944354191327755,
+          "winsor_upper": 4.933697065180343
+        },
+        {
+          "mean": -0.24480673233752423,
+          "name": "gross_margin",
+          "scale": 3.888908115279089,
+          "winsor_lower": -32.975180477885104,
+          "winsor_upper": 0.944692978961142
+        },
+        {
+          "mean": -1.538299739514686,
+          "name": "ebit_margin",
+          "scale": 8.12539504165481,
+          "winsor_lower": -67.75766434216644,
+          "winsor_upper": 0.4440603414974911
+        },
+        {
+          "mean": -1.3850052769528198,
+          "name": "ebitda_margin",
+          "scale": 7.682694225182854,
+          "winsor_lower": -63.870954015099514,
+          "winsor_upper": 0.6181226647794076
+        },
+        {
+          "mean": -1.7616880509698931,
+          "name": "net_margin",
+          "scale": 9.062282949140787,
+          "winsor_lower": -75.97673395818313,
+          "winsor_upper": 0.5844558023429547
+        },
+        {
+          "mean": 1.2446287148031234,
+          "name": "cogs_to_revenue",
+          "scale": 3.888942367756785,
+          "winsor_lower": 0.054232257252860405,
+          "winsor_upper": 33.97518047788502
+        },
+        {
+          "mean": 2.384879352687911,
+          "name": "operating_expenses_to_revenue",
+          "scale": 7.682722453104507,
+          "winsor_lower": 0.3800939836698509,
+          "winsor_upper": 64.87095401509934
+        },
+        {
+          "mean": 0.12187925715938007,
+          "name": "depreciation_to_revenue",
+          "scale": 0.3196395085694452,
+          "winsor_lower": 0.00133804321031391,
+          "winsor_upper": 2.593390765917311
+        },
+        {
+          "mean": 0.11025964815125668,
+          "name": "inventory_to_revenue",
+          "scale": 0.14945420746542157,
+          "winsor_lower": 0.0,
+          "winsor_upper": 0.9840934577834247
+        },
+        {
+          "mean": 0.1723045832540155,
+          "name": "receivables_to_revenue",
+          "scale": 0.1603129836318414,
+          "winsor_lower": 0.0,
+          "winsor_upper": 1.1890183772802758
+        },
+        {
+          "mean": 1.0,
+          "name": "net_sales_to_revenue",
+          "scale": 1.0,
+          "winsor_lower": 1.0,
+          "winsor_upper": 1.0
+        },
+        {
+          "mean": 0.18603635610200794,
+          "name": "inventory_to_cogs",
+          "scale": 0.2515902947714601,
+          "winsor_lower": 0.0,
+          "winsor_upper": 1.5416171622288768
+        },
+        {
+          "mean": 0.1723045832540155,
+          "name": "receivables_to_net_sales",
+          "scale": 0.1603129836318414,
+          "winsor_lower": 0.0,
+          "winsor_upper": 1.1890183772802758
+        },
+        {
+          "mean": 0.0,
+          "name": "missing_input_fraction",
+          "scale": 1.0,
+          "winsor_lower": 0.0,
+          "winsor_upper": 0.0
+        },
+        {
+          "mean": 0.0,
+          "name": "invalid_denominator_fraction",
+          "scale": 1.0,
+          "winsor_lower": 0.0,
+          "winsor_upper": 0.0
+        }
+      ],
+      "training_rows": 55927,
+      "winsor_quantiles": {
+        "lower": 0.01,
+        "upper": 0.99
+      }
+    }
+  },
+  "intended_use": {
+    "eligible_for_credit_decision": false,
+    "human_review_required": true,
+    "purpose": "academic early-warning research and model demonstration"
+  },
+  "limitations_de": [
+    "Das Modell schätzt gerichtliche Chapter-7/11-Insolvenz, nicht jeden Zahlungs-, Covenant- oder Distressed-Exchange-Ausfall.",
+    "Die Trainingsunternehmen sind anonymisierte, börsennotierte US-Unternehmen aus 1999–2018.",
+    "Scores nach 2018, für nicht-US-Unternehmen oder nicht börsennotierte Kreditnehmer sind zeitlich bzw. populationsseitig außerhalb der Validierung.",
+    "Die Zielzeit ist aus Firm-Year-Daten als Folgejahr abgeleitet und kein taggenauer 365-Tage-Endpunkt.",
+    "Ein Score ist weder Kreditentscheidung noch regulatorisch freigegebenes Rating und erfordert fachliche Prüfung."
+  ],
+  "model_date": "2026-08-07",
+  "model_id": "american-listed-bankruptcy-pd12m-v1",
+  "model_version": "1.0.0",
+  "relative_risk_reference": {
+    "boundaries": [
+      {
+        "calibration_population_quantile": 0.2,
+        "upper_band": "very_low",
+        "upper_probability_exclusive": 0.005682712618511886
+      },
+      {
+        "calibration_population_quantile": 0.5,
+        "upper_band": "low",
+        "upper_probability_exclusive": 0.007077221722956889
+      },
+      {
+        "calibration_population_quantile": 0.8,
+        "upper_band": "elevated",
+        "upper_probability_exclusive": 0.008813980037665493
+      },
+      {
+        "calibration_population_quantile": 0.95,
+        "upper_band": "high",
+        "upper_probability_exclusive": 0.014948919505574393
+      }
+    ],
+    "decision_threshold": false,
+    "explanation_de": "Die Klasse ordnet den Score relativ zur historischen Kalibrierungspopulation ein. Sie ist keine Ratingklasse und kein Annahme-/Ablehnungsschwellenwert.",
+    "final_band": "very_high",
+    "type": "relative_to_2012_2014_calibration_population"
+  },
+  "schema_version": 1,
+  "target": {
+    "broader_payment_default_covered": false,
+    "event": "US public-company Chapter 7 or Chapter 11 bankruptcy",
+    "horizon": "next year after the fiscal-year observation (12-month approximation)",
+    "name": "bankruptcy_12m",
+    "positive_label_derivation": "1 only on the final observed firm-year of a company whose company-level status_label is failed; implied bankruptcy year is fiscal_year + 1",
+    "receivership_covered": false
+  },
+  "training_design": {
+    "calibration": "Platt sigmoid on raw classifier logits",
+    "calibration_l2_penalty": 1e-06,
+    "calibration_years": [
+      2012,
+      2014
+    ],
+    "class_weighting": false,
+    "classifier": "unweighted L2 logistic regression",
+    "l2_penalty_fixed_before_test": 0.01,
+    "resampling": false,
+    "test_used_for_fitting_or_selection": false,
+    "train_years": [
+      1999,
+      2011
+    ],
+    "untouched_test_years": [
+      2015,
+      2018
+    ]
+  }
+}

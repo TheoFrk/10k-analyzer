@@ -1,0 +1,62 @@
+{
+  "apple_demo_request.json": {
+    "entity_name": "Apple Inc.",
+    "pd_status": "not_available_uncalibrated",
+    "pd_probability_percent": null,
+    "synthetic_status": "synthetic_display_only",
+    "synthetic_probability_percent": 0.8,
+    "synthetic_probability_display_de": "0,80 %",
+    "synthetic_interval_lower": 0.3,
+    "synthetic_interval_upper": 1.6,
+    "synthetic_risk_band": "low",
+    "synthetic_driver_count": 2
+  },
+  "apple_current_status_request.json": {
+    "entity_name": "Apple Inc.",
+    "pd_status": "not_available_uncalibrated",
+    "pd_probability_percent": null,
+    "synthetic_status": null,
+    "synthetic_probability_percent": null,
+    "synthetic_probability_display_de": null,
+    "synthetic_interval_lower": null,
+    "synthetic_interval_upper": null,
+    "synthetic_risk_band": null,
+    "synthetic_driver_count": 0
+  },
+  "fictional_healthy_request.json": {
+    "entity_name": "Nordstern Maschinenbau AG (fiktional)",
+    "pd_status": "not_available_uncalibrated",
+    "pd_probability_percent": null,
+    "synthetic_status": "synthetic_display_only",
+    "synthetic_probability_percent": 0.35,
+    "synthetic_probability_display_de": "0,35 %",
+    "synthetic_interval_lower": 0.1,
+    "synthetic_interval_upper": 0.9,
+    "synthetic_risk_band": "low",
+    "synthetic_driver_count": 1
+  },
+  "fictional_watchlist_request.json": {
+    "entity_name": "Rivergate Components Corp. (fiktional)",
+    "pd_status": "not_available_uncalibrated",
+    "pd_probability_percent": null,
+    "synthetic_status": "synthetic_display_only",
+    "synthetic_probability_percent": 12.5,
+    "synthetic_probability_display_de": "12,50 %",
+    "synthetic_interval_lower": 7.0,
+    "synthetic_interval_upper": 20.0,
+    "synthetic_risk_band": "high",
+    "synthetic_driver_count": 3
+  },
+  "fictional_severe_request.json": {
+    "entity_name": "Helios Retail Holdings Inc. (fiktional)",
+    "pd_status": "not_available_uncalibrated",
+    "pd_probability_percent": null,
+    "synthetic_status": "synthetic_display_only",
+    "synthetic_probability_percent": 68.0,
+    "synthetic_probability_display_de": "68,00 %",
+    "synthetic_interval_lower": 50.0,
+    "synthetic_interval_upper": 82.0,
+    "synthetic_risk_band": "severe",
+    "synthetic_driver_count": 3
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "model_sha256": "c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895",
+  "cases": {
+    "apple_2024_request.json": {
+      "probability": 0.007349028212625771,
+      "probability_percent": 0.7349028212625771,
+      "relative_risk_band": "elevated",
+      "temporal_out_of_domain": true,
+      "clipped_feature_count": 3,
+      "top_contribution": "current_ratio",
+      "canonical_response_sha256": "58e8af1bc3defff2fa99910b807d28baf5e92111568d69a13e10fe0e8ef6b341"
+    },
+    "fictional_resilient_request.json": {
+      "probability": 0.0058846036252960055,
+      "probability_percent": 0.5884603625296005,
+      "relative_risk_band": "low",
+      "temporal_out_of_domain": false,
+      "clipped_feature_count": 1,
+      "top_contribution": "log_total_assets",
+      "canonical_response_sha256": "3664a6d25edcbaa6530f02c195e736804381f5fe09677ed93fb8ceb565059be0"
+    },
+    "fictional_stressed_request.json": {
+      "probability": 0.009665882695255678,
+      "probability_percent": 0.9665882695255679,
+      "relative_risk_band": "high",
+      "temporal_out_of_domain": false,
+      "clipped_feature_count": 0,
+      "top_contribution": "long_term_debt_to_assets",
+      "canonical_response_sha256": "6da9e6cb6051b1255ac0d2ae8c04f7c7f3f2a4ac02879a6010d48b5ed7758fd7"
+    },
+    "fictional_severe_request.json": {
+      "probability": 0.03479050075374798,
+      "probability_percent": 3.4790500753747984,
+      "relative_risk_band": "very_high",
+      "temporal_out_of_domain": false,
+      "clipped_feature_count": 3,
+      "top_contribution": "long_term_debt_to_assets",
+      "canonical_response_sha256": "e310a989c24af6f9c2da15343fa34529fd17b553af00ba72f68d081a62453d9c"
+    }
+  }
+}

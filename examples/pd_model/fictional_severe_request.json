@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "request_id": "fictional-severe-2018",
+  "as_of_date": "2019-03-01",
+  "entity": {
+    "name": "Fictional Severe Distress Corp.",
+    "cik": null,
+    "is_fictional": true
+  },
+  "financial_statement": {
+    "fiscal_year": 2018,
+    "statement_date": "2018-12-31",
+    "currency": "USD",
+    "unit": "millions",
+    "values": {
+      "current_assets": 30,
+      "cost_of_goods_sold": 380,
+      "depreciation_and_amortization": 50,
+      "ebitda": -250,
+      "inventory": 100,
+      "net_income": -450,
+      "total_receivables": 200,
+      "net_sales": 300,
+      "total_assets": 200,
+      "long_term_debt": 2000,
+      "ebit": -300,
+      "gross_profit": -80,
+      "current_liabilities": 1000,
+      "retained_earnings": -3000,
+      "total_revenue": 300,
+      "total_liabilities": 3000,
+      "operating_expenses": 600
+    }
+  },
+  "provenance": {
+    "source_type": "synthetic_test_case",
+    "filing_date": null,
+    "source_url": null,
+    "notes": "Fictional extreme negative-equity, illiquid and deeply loss-making stress case."
+  }
+}

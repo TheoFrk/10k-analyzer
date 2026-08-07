@@ -34,3 +34,34 @@ Commission. Snapshot, bundle hashes, and retrieval metadata are retained in the 
 manifests; individual filing source URLs and document hashes are retained in
 `document_index.csv`. Redistribution here does not imply SEC endorsement of this
 project or its candidate-event methodology.
+
+## American Bankruptcy Dataset
+
+The calibrated bankruptcy research model is trained on the anonymized dataset
+described in:
+
+> Giulia Lombardo, Gianmarco Adosoglou, Panos M. Pardalos, and Alessandro Poggi,
+> **Machine Learning for Bankruptcy Prediction in the American Stock Market:
+> Dataset and Benchmarks**, Future Internet 14(8), 244 (2022),
+> <https://doi.org/10.3390/fi14080244>.
+
+Dataset repository and pinned source snapshot:
+
+- <https://github.com/sowide/bankruptcy_dataset>
+- commit `6317c5a9a9acfb9bbd34efb111ca6fb9711c1e96`
+- source SHA-256
+  `1aff805af8d2f4368ffcd876814a4589e09905a9cbac289a7b780ed0f7a2478a`
+- license:
+  [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
+
+Changes made by this project are clearly marked: company-level `failed` values are
+converted into one next-year event on the final firm-year of each failed company;
+market value is excluded; train-only ratios, winsorisation and standardisation are
+created; an unweighted L2-logistic model and a separate Platt calibrator are fitted;
+and derived model/evaluation artifacts are generated. Company identifiers remain
+anonymized. No endorsement by the dataset authors is implied.
+
+The upstream CSV revision introduced in April 2024 is not used because its field order
+and numeric scaling fail this project's pinned schema and value checks. The release
+therefore uses the earlier byte-pinned authors' snapshot that is accompanied by the
+CC BY 4.0 license.
