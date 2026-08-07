@@ -5,12 +5,13 @@ Frühwarn-Screening von 10-K-MD&A-Abschnitten. Das Repository enthält außerdem
 separaten, nachvollziehbaren Datenpfad für Insolvenz- und Kreditereignisse aus
 SEC-8-K-Meldungen.
 
-> **Wichtiger Status:** Die SEC-Ereignisse sind derzeit **ungeprüfte Kandidaten**,
-> keine fertigen Ausfalllabels und noch kein kalibriertes Modell für eine
-> Insolvenz- oder Zahlungsausfallwahrscheinlichkeit. `Item 2.04` kann zum Beispiel
-> auch Covenant-, Beschleunigungs- oder strittige Trigger enthalten. Vor einem
-> produktiven Kreditentscheid sind fachliche Prüfung, saubere Default-Definition,
-> zeitgerechter Train/Test-Split und Kalibrierung erforderlich.
+> **Wichtiger Status:** Es gibt jetzt ein separat kalibriertes Forschungsmodell für
+> die Wahrscheinlichkeit einer gerichtlichen Chapter-7/11-Insolvenz im Folgejahr.
+> Es wurde auf einem lizenzierten historischen Finanzdatensatz trainiert und nicht auf
+> den ungeprüften SEC-8-K-Kandidaten. Eine breitere Zahlungsausfall-PD bleibt bewusst
+> `nicht verfügbar`, weil `Item 2.04` auch Covenant-, Beschleunigungs- oder strittige
+> Trigger enthalten kann. Kein Bestandteil ist für automatische Kreditentscheidungen
+> freigegeben.
 
 ## Was ist enthalten?
 
@@ -20,17 +21,25 @@ SEC-8-K-Meldungen.
 - Offline-Extraktion relevanter SEC-8-K-Ereigniskandidaten aus einem festen
   SEC-Bulk-Snapshot, ohne EDGAR-Zugriff auf dem Bankrechner.
 - Gespiegelte SEC-Belegdokumente für 1.673 Kandidatenmeldungen.
+- Kalibriertes, interpretierbares 12M-Insolvenzmodell mit zeitlich getrenntem
+  Training (1999–2011), Platt-Kalibrierung (2012–2014) und unangetastetem Test
+  (2015–2018).
+- Reale Apple-FY2024-Anfrage sowie drei fiktionale Erwartungswertfälle.
 - Standardbibliothek-only Python-Code; keine Installation externer Pakete nötig.
-- 21 Unit- und Integrationstests mit synthetischen Fällen, Manipulationsprüfungen
-  und fest hinterlegten Erwartungswerten der realen Bundles.
+- Mehr als 150 Unit- und Integrationstests mit synthetischen Fällen,
+  Manipulationsprüfungen und fest hinterlegten Erwartungswerten der realen Daten und
+  Bundles.
 
 Die beiden Zielgrößen bleiben bewusst getrennt:
 
 1. **AAER-/Fraud-Screening:** Die Zenodo-AAER-Daten dienen als Labels für bekannte
    Bilanzierungs-/Enforcement-Auffälligkeiten.
-2. **Insolvenz-/Zahlungsausfallwahrscheinlichkeit:** Dafür reichen AAER-Labels nicht.
-   Die SEC-Daten liefern prüfbare Ereigniskandidaten und Belege; erst nach Review und
-   Labeldefinition kann daraus ein separates Probability-of-Default-Modell entstehen.
+2. **Insolvenz-PD:** Ein separates Finanzmodell schätzt Chapter-7/11-Insolvenz im
+   Folgejahr. Seine Labels stammen aus dem American Bankruptcy Dataset, nicht aus
+   AAER oder ungeprüften SEC-Kandidaten.
+3. **Breitere Zahlungsausfall-PD:** Dafür reichen weder AAER noch ungeprüfte
+   8-K-Item-2.04-Kandidaten. Sie bleibt bis zu einer separat kuratierten oder
+   lizenzierten Default-Datenbasis nicht verfügbar.
 
 ## Downloads
 
@@ -44,6 +53,22 @@ damit das Git-Repository klein und schnell klonbar bleibt.
 | [`bank_transfer_default_events_2026-08-07.zip`](https://github.com/TheoFrk/10k-analyzer/releases/download/data-2026-08-07/bank_transfer_default_events_2026-08-07.zip) | ca. 14,8 MB | Nur SEC-Kreditereigniskandidaten, Belege, Prüfer und Tests |
 | [`sec_submissions_2026-08-07.zip`](https://github.com/TheoFrk/10k-analyzer/releases/download/data-2026-08-07/sec_submissions_2026-08-07.zip) | 1.556.242.184 Bytes | Vollständiger, unveränderter SEC-Submissions-Snapshot zur Reproduktion |
 
+Die frühere rein synthetische Wahrscheinlichkeits-Schnittstellendemo bleibt für
+Schema-/UI-Tests im Git-Repository erhalten. Das neue reale Modell liegt in einem
+separaten Release; dadurch bleibt der geprüfte 1,35-GB-Datensnapshot unverändert.
+
+Das trainierte Insolvenzmodell, die gepinnte 13-MB-Trainingsdatei, Lizenz, Beispiele
+und Tests liegen im Release
+[`pd-model-v1.0.0`](https://github.com/TheoFrk/10k-analyzer/releases/tag/pd-model-v1.0.0):
+
+| Datei | Einsatz |
+|---|---|
+| [`bankruptcy_pd_offline_v1.0.0.zip`](https://github.com/TheoFrk/10k-analyzer/releases/download/pd-model-v1.0.0/bankruptcy_pd_offline_v1.0.0.zip) | Komplettes Offline-Paket für den Bankrechner, einschließlich Trainingsdaten und Lizenz |
+| [`american_listed_bankruptcy_pd12m_v1.json`](https://github.com/TheoFrk/10k-analyzer/releases/download/pd-model-v1.0.0/american_listed_bankruptcy_pd12m_v1.json) | Kleines, fertig trainiertes Modellartefakt |
+
+Die zugehörigen `.sha256`-Dateien erlauben eine Integritätsprüfung vor dem
+Übertragen auf den Offline-Rechner.
+
 Zu jeder Datei gibt es im Release eine gleichnamige `.sha256`-Datei.
 
 Die ursprünglichen 5-GB-/716-MB-JSON-Dateien werden nicht nochmals auf GitHub
@@ -53,6 +78,74 @@ verfügbar:
 
 - [`firm_years.json`](https://zenodo.org/records/17121948/files/firm_years.json?download=1)
 - [`firm_years_labels.json`](https://zenodo.org/records/17121948/files/firm_years_labels.json?download=1)
+
+## Insolvenzmodell sofort ausprobieren
+
+Das fertige Modell benötigt weder Internet noch den 13-MB-Trainingsdatensatz:
+
+```bash
+python3 pd_score.py examples/pd_model/apple_2024_request.json --human
+```
+
+Erwarteter Kernausschnitt:
+
+```text
+Unternehmen: Apple Inc.
+12M-Insolvenz-PD: 0,73 %
+Relative historische Risikoklasse: erhöht (relativ)
+Breitere Zahlungsausfall-PD: nicht verfügbar (dafür fehlen vollständige Labels).
+...
+Zeitlich außerhalb der Validierung: ja
+```
+
+Die Apple-Zahlen stammen aus dem echten
+[FY2024 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm).
+Der Score ist trotzdem nur eine transparente Demonstration: 2024 liegt außerhalb des
+validierten Zeitraums bis 2018.
+
+Die drei fiktionalen Fälle zeigen die vollständige Spanne der Testanfragen:
+
+| Anfrage | erwartete 12M-Insolvenz-PD | relative Klasse |
+|---|---:|---|
+| `fictional_resilient_request.json` | 0,588 % | niedrig |
+| `fictional_stressed_request.json` | 0,967 % | hoch |
+| `fictional_severe_request.json` | 3,479 % | sehr hoch |
+
+Die exakten Fließkommawerte, Klassen, Out-of-Domain-Kennzeichen und kanonischen
+Response-Hashes stehen in `examples/pd_model/expected_results.json` und werden von den
+Tests fest gepinnt.
+
+### Modell reproduzieren
+
+```bash
+python3 download_pd_data.py --output data/american_bankruptcy_dataset.csv
+python3 pd_dataset.py data/american_bankruptcy_dataset.csv
+python3 pd_train.py \
+  --data data/american_bankruptcy_dataset.csv \
+  --output models/american_listed_bankruptcy_pd12m_v1.json
+```
+
+Der erwartete Modellhash ist
+`c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`.
+Methodik, Kalibrierung, Testmetriken und Grenzen sind in
+[`MODEL_CARD_BANKRUPTCY_PD12M_DE.md`](MODEL_CARD_BANKRUPTCY_PD12M_DE.md) beschrieben.
+
+Alle PD- und Download-Tests laufen offline:
+
+```bash
+python3 -m unittest -v \
+  test_download_pd_data.py \
+  test_pd_dataset.py \
+  test_pd_features.py \
+  test_pd_math.py \
+  test_pd_train.py \
+  test_pd_score.py
+```
+
+Mit der heruntergeladenen Trainingsdatei werden 126 erfolgreiche PD-Tests erwartet.
+`python3 -m unittest -v` prüft bei vorhandenen Release-Daten das gesamte Repository mit
+172 erfolgreichen Tests und einem bewusst deaktivierten 1,3-GB-Vollhash-Test. Fehlen
+große optionale Daten, werden nur die betroffenen Realdatentests sichtbar übersprungen.
 
 ## Schnellstart auf dem Bankrechner
 
@@ -185,10 +278,13 @@ Kandidatenmeldung unter anderem:
 Eine Zeile bedeutet daher: **„Hier gibt es prüfbare Evidenz für ein mögliches
 Kreditereignis“**, nicht: **„Das Unternehmen ist sicher ausgefallen“**.
 
-Ein späteres PD-Modell sollte für jeden Score mindestens Wahrscheinlichkeit in Prozent,
-Risikoklasse, Prognosehorizont, Modell-/Datenversion, wichtigste Einflussfaktoren,
-Datenabdeckung und Kalibrierungsgüte ausgeben. Diese Wahrscheinlichkeitsausgabe ist
-noch nicht Bestandteil des aktuellen Standes.
+## Synthetische Legacy-Schnittstellendemo
+
+`probability_demo.py` bleibt als reine UI-/Schemafixture erhalten. Die dort sichtbaren
+Werte wie Apples erfundene `0,80 %` sind **keine Modellergebnisse** und werden weiterhin
+unübersehbar als synthetisch markiert. Für echte Berechnungen ist ausschließlich
+`pd_score.py` mit dem gehashten Modellartefakt vorgesehen. Details der alten Fixture
+stehen in [`PROBABILITY_DEMO_README_DE.md`](PROBABILITY_DEMO_README_DE.md).
 
 ## Projektstruktur
 
@@ -198,9 +294,22 @@ data_reader.py                  Streaming-Reader und Textnormalisierung
 convert_data.py                 JSON -> portable gzip-JSONL-Shards
 build_default_events.py         SEC-Kandidaten extrahieren und prüfen
 test_build_default_events.py    Unit-, Integrations- und Realdatentests
+download_pd_data.py             gepinnte intakte Finanzdaten sicher herunterladen
+pd_dataset.py                   leakage-sichere Folgejahr-Labels und Zeit-Splits
+pd_features.py                  28 interpretierbare Finanzkennzahlen
+pd_math.py                      Regression, Platt-Kalibrierung und Metriken
+pd_train.py                     reproduzierbarer Train-/Kalibrier-/Testlauf
+pd_score.py                     strikte Offline-JSON- und Klarsichtausgabe
+models/                         gehashtes, fertig trainiertes Modellartefakt
+examples/pd_model/              Apple, fiktionale Fälle und Erwartungswerte
+test_pd_*.py                    Daten-, Mathematik-, Training- und Scoringtests
+probability_demo.py             offline PD-Schnittstellendemo mit Testfixtures
+test_probability_demo.py        26 Erwartungswert- und Guardrail-Tests
+examples/probability_demo/      ausschließlich synthetische Legacy-Fixtures
 data/sec_credit_events_*/       kompakte Kandidaten- und Coverage-Daten
 data/sec_credit_event_documents_*/  Offline-Belege und Index
 BANK_TRANSFER_README_DE.md       kurze Anleitung für den Datentransfer
+MODEL_CARD_BANKRUPTCY_PD12M_DE.md  Methodik, Kalibrierung und Modellgrenzen
 THIRD_PARTY_NOTICES.md           Datenquellen, Attribution und Lizenzhinweise
 ```
 
@@ -215,6 +324,12 @@ Repository ist ein akademisches Forschungsprojekt. Das enthaltene
 Loughran-McDonald-Wörterbuch darf laut offizieller Notre-Dame-Seite für akademische
 Forschung genutzt werden; eine spätere kommerzielle Nutzung muss separat mit den
 Herausgebern lizenziert werden.
+
+Der American Bankruptcy Dataset steht im gepinnten Autoren-Repository unter CC BY
+4.0. Attribution, Quellcommit, Hash und die von diesem Projekt vorgenommenen
+Transformationen sind in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+dokumentiert. Die anonymisierte Trainingsdatei darf damit für dieses Forschungsprojekt
+unter Beibehaltung der Attribution weitergegeben werden.
 
 Der Speicherort auf einem Bankrechner ändert den Forschungszweck nicht automatisch,
 muss aber durch die organisatorische Freigabe des konkreten Projekts gedeckt sein. Für

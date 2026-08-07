@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "request_id": "demo-fictional-watchlist-001",
+  "case_id": "fictional_watchlist",
+  "cik": "9000000002",
+  "as_of_date": "2026-03-20",
+  "horizon_months": 12
+}

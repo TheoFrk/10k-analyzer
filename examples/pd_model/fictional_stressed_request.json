@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "request_id": "fictional-stressed-2018",
+  "as_of_date": "2019-03-01",
+  "entity": {
+    "name": "Fictional Stressed Components Corp.",
+    "cik": null,
+    "is_fictional": true
+  },
+  "financial_statement": {
+    "fiscal_year": 2018,
+    "statement_date": "2018-12-31",
+    "currency": "USD",
+    "unit": "millions",
+    "values": {
+      "current_assets": 200,
+      "cost_of_goods_sold": 650,
+      "depreciation_and_amortization": 50,
+      "ebitda": -50,
+      "inventory": 150,
+      "net_income": -180,
+      "total_receivables": 200,
+      "net_sales": 700,
+      "total_assets": 1000,
+      "long_term_debt": 600,
+      "ebit": -100,
+      "gross_profit": 50,
+      "current_liabilities": 500,
+      "retained_earnings": -600,
+      "total_revenue": 700,
+      "total_liabilities": 950,
+      "operating_expenses": 800
+    }
+  },
+  "provenance": {
+    "source_type": "synthetic_test_case",
+    "filing_date": null,
+    "source_url": null,
+    "notes": "Fictional weak-liquidity, loss-making and highly leveraged case."
+  }
+}

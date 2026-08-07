@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "catalog_version": "synthetic-pd-interface-fixtures-v1",
+  "cases": {
+    "apple_synthetic_display": {
+      "entity": {
+        "cik": "0000320193",
+        "name": "Apple Inc.",
+        "is_fictional": false
+      },
+      "filing": {
+        "reporting_date": "2024-09-28",
+        "filing_date": "2024-11-01",
+        "form": "10-K",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123.txt"
+      },
+      "data_provenance": "Apple-Identität und 2024-Filing-Metadaten sind real; Prozentwert, Intervall, Klasse und Treiber sind vollständig erfunden.",
+      "synthetic_display": {
+        "status": "synthetic_display_only",
+        "probability_percent": 0.8,
+        "interval_percent": {
+          "lower": 0.3,
+          "upper": 1.6
+        },
+        "risk_band": "low"
+      },
+      "synthetic_drivers": [
+        {
+          "label_de": "Erfundener UI-Platzhalter A",
+          "direction": "neutral",
+          "explanation_de": "Testet ausschließlich die Darstellung eines Treibers und hat keine Kreditrisikobedeutung."
+        },
+        {
+          "label_de": "Erfundener UI-Platzhalter B",
+          "direction": "neutral",
+          "explanation_de": "Testet ausschließlich die Darstellung eines zweiten Treibers und hat keine Kreditrisikobedeutung."
+        }
+      ],
+      "case_explanation_de": "Die sichtbaren 0,80 % zeigen ausschließlich, wie eine spätere PD-Ausgabe aussehen könnte; sie sind keine Schätzung der tatsächlichen Apple-Kreditqualität."
+    },
+    "apple_current_status": {
+      "entity": {
+        "cik": "0000320193",
+        "name": "Apple Inc.",
+        "is_fictional": false
+      },
+      "filing": {
+        "reporting_date": "2024-09-28",
+        "filing_date": "2024-11-01",
+        "form": "10-K",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123.txt"
+      },
+      "data_provenance": "Apple-Identität und 2024-Filing-Metadaten sind real; ein kalibriertes PD-Modell ist nicht vorhanden.",
+      "synthetic_display": null,
+      "synthetic_drivers": [],
+      "case_explanation_de": "Der wissenschaftlich korrekte Projekt-/Modellstand: Ohne geprüftes Default-Labelset und kalibriertes Modell wird für Apple keine Wahrscheinlichkeit ausgegeben. Dies ist keine Aussage über Apples heutige Kreditqualität."
+    },
+    "fictional_healthy": {
+      "entity": {
+        "cik": "9000000001",
+        "name": "Nordstern Maschinenbau AG (fiktional)",
+        "is_fictional": true
+      },
+      "filing": {
+        "reporting_date": "2025-12-31",
+        "filing_date": "2026-02-15",
+        "form": "10-K",
+        "source_url": null
+      },
+      "data_provenance": "Unternehmen, Filing, Prozentwert, Intervall, Klasse und Treiber sind vollständig fiktional.",
+      "synthetic_display": {
+        "status": "synthetic_display_only",
+        "probability_percent": 0.35,
+        "interval_percent": {
+          "lower": 0.1,
+          "upper": 0.9
+        },
+        "risk_band": "low"
+      },
+      "synthetic_drivers": [
+        {
+          "label_de": "Fiktive stabile Liquidität",
+          "direction": "lower",
+          "explanation_de": "Reiner Testtreiber für einen gesunden synthetischen Fall."
+        }
+      ],
+      "case_explanation_de": "Ein vollständig erfundener Niedrigrisiko-Fall zur Prüfung von kleinen Prozentwerten und der Risikoklasse niedrig."
+    },
+    "fictional_watchlist": {
+      "entity": {
+        "cik": "9000000002",
+        "name": "Rivergate Components Corp. (fiktional)",
+        "is_fictional": true
+      },
+      "filing": {
+        "reporting_date": "2025-12-31",
+        "filing_date": "2026-03-20",
+        "form": "10-K",
+        "source_url": null
+      },
+      "data_provenance": "Unternehmen, Filing, Prozentwert, Intervall, Klasse und Treiber sind vollständig fiktional.",
+      "synthetic_display": {
+        "status": "synthetic_display_only",
+        "probability_percent": 12.5,
+        "interval_percent": {
+          "lower": 7.0,
+          "upper": 20.0
+        },
+        "risk_band": "high"
+      },
+      "synthetic_drivers": [
+        {
+          "label_de": "Fiktiver Liquiditätsstress",
+          "direction": "higher",
+          "explanation_de": "Erfundener Warnhinweis für die Erklärung eines Watchlist-Falls."
+        },
+        {
+          "label_de": "Fiktiver Item-2.04-Kandidat",
+          "direction": "higher",
+          "explanation_de": "Ein ungeprüfter Kandidat wäre Evidenz zur Prüfung, noch kein bestätigter Default."
+        },
+        {
+          "label_de": "Fiktiv erhöhter Filing-Verzug",
+          "direction": "higher",
+          "explanation_de": "Erfundener Metadaten-Treiber zur Demonstration."
+        }
+      ],
+      "case_explanation_de": "Ein erfundener Watchlist-Fall: Die 12,50 % testen Darstellung, Intervall und verständliche Warnsignale, nicht eine reale Modellprognose."
+    },
+    "fictional_severe": {
+      "entity": {
+        "cik": "9000000003",
+        "name": "Helios Retail Holdings Inc. (fiktional)",
+        "is_fictional": true
+      },
+      "filing": {
+        "reporting_date": "2025-12-31",
+        "filing_date": "2026-05-01",
+        "form": "10-K",
+        "source_url": null
+      },
+      "data_provenance": "Unternehmen, Filing, Prozentwert, Intervall, Klasse und Treiber sind vollständig fiktional.",
+      "synthetic_display": {
+        "status": "synthetic_display_only",
+        "probability_percent": 68.0,
+        "interval_percent": {
+          "lower": 50.0,
+          "upper": 82.0
+        },
+        "risk_band": "severe"
+      },
+      "synthetic_drivers": [
+        {
+          "label_de": "Fiktive bestätigte Zahlungssäumnis",
+          "direction": "higher",
+          "explanation_de": "Vollständig erfundene Evidenz für den schweren Testfall."
+        },
+        {
+          "label_de": "Fiktiver Going-Concern-Hinweis",
+          "direction": "higher",
+          "explanation_de": "Vollständig erfundener Warnhinweis zur Demonstration."
+        },
+        {
+          "label_de": "Fiktiver Refinanzierungsengpass",
+          "direction": "higher",
+          "explanation_de": "Vollständig erfundener Liquiditätstreiber."
+        }
+      ],
+      "case_explanation_de": "Ein vollständig erfundener schwerer Stressfall. Die 68,00 % sind ein UI-Testwert und dürfen nicht als kalibrierte PD gelesen werden."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "request_id": "demo-fictional-healthy-001",
+  "case_id": "fictional_healthy",
+  "cik": "9000000001",
+  "as_of_date": "2026-02-15",
+  "horizon_months": 12
+}

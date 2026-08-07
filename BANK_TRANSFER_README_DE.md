@@ -2,6 +2,12 @@
 
 ## Welches Paket?
 
+`bankruptcy_pd_offline_v1.0.0.zip` ist das neue, kleine Komplettpaket für das
+kalibrierte Insolvenzmodell. Es enthält Modell, Scoring- und Trainingscode, die
+13-MB-Autorendatei mit CC-BY-4.0-Lizenz, Apple-/Fiktionsbeispiele und alle PD-Tests.
+Für reines Scoring ist nur das noch kleinere Modellartefakt plus Code nötig; der
+Trainingsdatensatz wird erst zur Reproduktion des Trainings gebraucht.
+
 `bank_transfer_default_events_2026-08-07.zip` enthält nur die neuen
 Insolvenz-/Kreditereignis-Kandidaten, alle SEC-Belege, den Offline-Prüfer und die Tests.
 Es ist das richtige Paket, wenn die portablen 10-K-Daten bereits auf dem Bankrechner
@@ -17,9 +23,11 @@ eine spätere kommerzielle Nutzung muss separat mit den Herausgebern lizenziert 
 Der Transfer auf einen Bankrechner ist nur im freigegebenen Forschungsumfang zulässig;
 für einen produktiven Einsatz ist die Lizenzfrage vorher erneut zu prüfen.
 
-Das vollständige Paket ist der aktuelle Daten- und Code-Unterbau. Ein fertig
-kalibriertes Ausfallmodell ist noch nicht enthalten. Die SEC-Ereignisse stehen bis zur
-inhaltlichen Prüfung weiterhin auf `unreviewed`.
+Das Insolvenzmodell ist fertig kalibriert, aber seine Zielvariable ist eng:
+Chapter-7/11-Insolvenz im Folgejahr. Die breitere Zahlungsausfall-PD ist mangels
+vollständiger Labels weiterhin nicht verfügbar. Die separaten SEC-Ereigniskandidaten
+stehen bis zur inhaltlichen Prüfung weiterhin auf `unreviewed` und wurden nicht als
+Trainingslabels verwendet.
 
 ## Sicherer Transfer
 
@@ -33,6 +41,13 @@ inhaltlichen Prüfung weiterhin auf `unreviewed`.
 PowerShell:
 
 ```powershell
+Get-FileHash .\bankruptcy_pd_offline_v1.0.0.zip -Algorithm SHA256
+Get-Content .\bankruptcy_pd_offline_v1.0.0.zip.sha256
+```
+
+Für eines der alten 10-K-/SEC-Pakete entsprechend:
+
+```powershell
 Get-FileHash .\bank_transfer_default_events_2026-08-07.zip -Algorithm SHA256
 Get-Content .\bank_transfer_default_events_2026-08-07.zip.sha256
 ```
@@ -43,11 +58,30 @@ entsprechenden Dateinamen einsetzen.
 Danach entpacken:
 
 ```powershell
+Expand-Archive .\bankruptcy_pd_offline_v1.0.0.zip .\10k_pd_model
+Set-Location .\10k_pd_model\10k-analyzer-pd-v1.0.0
+py -3 .\pd_score.py .\examples\pd_model\apple_2024_request.json --human
+```
+
+Für das alte SEC-Kandidatenpaket:
+
+```powershell
 Expand-Archive .\bank_transfer_default_events_2026-08-07.zip .\10k_mda_project
 Set-Location .\10k_mda_project
 ```
 
 ## Offline-Prüfungen
+
+PD-Modell und feste Apple-/Fiktionswerte:
+
+```powershell
+py -3 -m unittest -v test_download_pd_data.py test_pd_dataset.py test_pd_features.py test_pd_math.py test_pd_train.py test_pd_score.py
+```
+
+Erwartung im neuen PD-Paket: 126 Tests und `OK`. Das reale Training wird einmal
+ausgeführt und muss das Modell bytegenau mit SHA-256
+`c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`
+reproduzieren.
 
 Schnelle Tests mit festen Erwartungswerten:
 
