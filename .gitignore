@@ -3,7 +3,18 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Große Roh- und Transferdateien liegen in Zenodo bzw. GitHub Releases.
+# Große Dateien in der strukturierten Datenablage. Referenzdaten, SEC-Manifeste,
+# Prüfsummen und der Asset-Katalog bleiben dagegen bewusst versioniert.
+/data/raw/10k/zenodo-17121948/*.json
+/data/raw/sec/*/*.zip
+/data/raw/pd/american-bankruptcy-v1/*
+/data/raw/pd/lopucki/*.zip
+/data/processed/10k/portable_*/
+/data/training/pd/*.jsonl.gz
+/data/releases/**/*.zip
+
+# Uebergangspfade vor der strukturierten Datenmigration. Grosse Roh- und
+# Transferdateien liegen in Zenodo bzw. GitHub Releases.
 data/firm_years.json
 data/firm_years_labels.json
 data/sec_submissions_*.zip
@@ -15,10 +26,12 @@ data/bankruptcy_pd_training_v1.jsonl.gz
 data/lopucki_brd_*.zip
 data/bankruptcy_pd_offline_*.zip
 data/portable_full/
+data/portable_a_only/
 data/portable_json_only/
 
 # Lokale Laufartefakte.
 out/
+dist/
 *.sqlite3
 *.log
 checkpoint.json

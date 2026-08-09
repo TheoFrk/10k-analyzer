@@ -81,6 +81,12 @@ Zu den beiden v1.1-Assets gibt es im Release jeweils eine gleichnamige
 `.sha256`-Datei. Die Prüfsumme muss vor dem Entpacken oder Verarbeiten verglichen
 werden.
 
+Die veröffentlichten Archive bleiben unveränderliche historische Snapshots und
+enthalten noch das damalige flache Dateilayout. Ihre eingebetteten Anleitungen und
+Befehle bleiben dafür maßgeblich. Die folgenden Entwicklungs- und
+Reproduktionsbefehle beziehen sich auf das aktuelle Repositorylayout mit
+`analyzer.py`, `tenk_analyzer/` und den thematisch getrennten Datenordnern.
+
 Die ursprünglichen 5-GB-/716-MB-JSON-Dateien werden nicht nochmals auf GitHub
 gespiegelt. Sie sind direkt im
 [`10k-fraud-detection`-Datensatz auf Zenodo](https://doi.org/10.5281/zenodo.17121948)
@@ -89,12 +95,28 @@ verfügbar:
 - [`firm_years.json`](https://zenodo.org/records/17121948/files/firm_years.json?download=1)
 - [`firm_years_labels.json`](https://zenodo.org/records/17121948/files/firm_years_labels.json?download=1)
 
+Weiterführende Dokumentation:
+
+- [Offline-Transfer auf den Bankrechner](docs/guides/bank-transfer.de.md)
+- [PD-Modell offline verwenden](docs/guides/pd-offline.de.md)
+- [Modellkarte der 12M-Insolvenz-PD](docs/model-cards/bankruptcy-pd12m-v1.de.md)
+- [Repository-, Daten- und Befehlsstruktur](docs/architecture/repository-layout.de.md)
+- [Lokaler Datenkatalog und Zielpfade](data/README.md)
+- [Versionierte Modellartefakte](models/README.md)
+- [Synthetische Legacy-Wahrscheinlichkeitsdemo](docs/guides/probability-demo.de.md)
+
 ## Insolvenzmodell sofort ausprobieren
 
 Das fertige Modell benötigt weder Internet noch den 13-MB-Trainingsdatensatz:
 
 ```bash
-python3 pd_score.py examples/pd_model/apple_2024_request.json --human
+python3 analyzer.py pd score examples/pd_model/apple_2024_request.json --human
+```
+
+Alternativ funktioniert derselbe zentrale Einstieg als Modul:
+
+```bash
+python3 -m tenk_analyzer pd score examples/pd_model/apple_2024_request.json --human
 ```
 
 Erwarteter Kernausschnitt:
@@ -128,27 +150,30 @@ Tests fest gepinnt.
 ### Modell reproduzieren
 
 ```bash
-python3 pd_train.py \
-  --training-file data/bankruptcy_pd_training_v1.jsonl.gz \
-  --output models/american_listed_bankruptcy_pd12m_v1.json
+python3 analyzer.py pd train \
+  --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
+  --output models/pd/american_listed_bankruptcy_pd12m_v1.json
 ```
 
 Die Trainingsdatei lässt sich unabhängig vom Training strikt prüfen und knapp
 zusammenfassen:
 
 ```bash
-python3 pd_training_file.py verify data/bankruptcy_pd_training_v1.jsonl.gz
-python3 pd_training_file.py summary data/bankruptcy_pd_training_v1.jsonl.gz
+python3 analyzer.py pd training-file verify \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+python3 analyzer.py pd training-file summary \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
 ```
 
 Nur für Audit oder Neuaufbau aus der Originalquelle:
 
 ```bash
-python3 download_pd_data.py --output data/american_bankruptcy_dataset.csv
-python3 pd_training_file.py build \
-  data/american_bankruptcy_dataset.csv \
+python3 analyzer.py pd download \
+  --output data/raw/pd/american-bankruptcy-v1/american_bankruptcy_dataset.csv
+python3 analyzer.py pd training-file build \
+  data/raw/pd/american-bankruptcy-v1/american_bankruptcy_dataset.csv \
   out/bankruptcy_pd_training_v1.jsonl.gz
-python3 pd_training_file.py verify out/bankruptcy_pd_training_v1.jsonl.gz
+python3 analyzer.py pd training-file verify out/bankruptcy_pd_training_v1.jsonl.gz
 ```
 
 Das Manifest ist der erste JSONL-Datensatz. Es enthält Quell-URL und -Commit,
@@ -161,32 +186,32 @@ Jahren später insolventer Unternehmen steht und Zukunftsinformation verraten w�
 Der erwartete Modellhash ist
 `c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`.
 Methodik, Kalibrierung, Testmetriken und Grenzen sind in
-[`MODEL_CARD_BANKRUPTCY_PD12M_DE.md`](MODEL_CARD_BANKRUPTCY_PD12M_DE.md) beschrieben.
+[`docs/model-cards/bankruptcy-pd12m-v1.de.md`](docs/model-cards/bankruptcy-pd12m-v1.de.md)
+beschrieben.
 
 Alle PD- und Download-Tests laufen offline:
 
 ```bash
-python3 -m unittest -v \
-  test_download_pd_data.py \
-  test_pd_dataset.py \
-  test_pd_training_file.py \
-  test_pd_features.py \
-  test_pd_math.py \
-  test_pd_train.py \
-  test_pd_score.py
+python3 -m unittest discover -s tests/pd -v
 ```
 
-Im entpackten PD-Paket werden 154 Tests ausgeführt: 148 bestehen, sechs werden wegen
-der absichtlich nicht mitgelieferten optionalen Autoren-CSV sichtbar übersprungen.
-Der Lauf prüft unter anderem deterministische Bytes, Manipulationserkennung und die
-bytegenaue Modellreproduktion aus dem Einzelasset. Im vollständigen lokalen Projekt
-laufen 201 Tests; 200 bestehen und nur der bewusst optionale 1,3-GB-Vollhash-Test wird
-übersprungen.
+Das unveränderte historische v1.1-Paket hält 154 ausgeführte Tests fest: 148
+bestanden, sechs wegen der dort nicht mitgelieferten Autoren-CSV sichtbar
+übersprungen. Die aktuelle reorganisierte Suite umfasst 213 Tests. Ein frischer
+Git-Clone ohne große Release-Assets endet mit `OK (skipped=10)`; nach Installation
+der einzelnen PD-Trainingsdatei mit `OK (skipped=8)`. Im vollständigen lokalen
+Datenbestand endet der Lauf mit `OK (skipped=1)`; nur der bewusst separat zu
+aktivierende 1,3-GB-Vollhash-Test bleibt aus. Die Suite prüft unter anderem die neue
+Pfad-/CLI-Struktur, deterministische Bytes, Manipulationserkennung und – sobald das
+Einzelasset vorhanden ist – die bytegenaue Modellreproduktion.
 
-## Schnellstart auf dem Bankrechner
+## Historisches 10-K-/SEC-Paket auf dem Bankrechner
 
 Voraussetzung ist Python 3.10 oder neuer. Für die Offline-Prüfung ist weder Internet
 noch eine SEC-API erforderlich.
+
+Dieser Abschnitt gilt für das unveränderte Release-Asset
+`bank_transfer_full_offline_2026-08-07.zip` mit seinem damaligen flachen Layout.
 
 ### 1. Hash prüfen und entpacken (Windows/PowerShell)
 
@@ -233,21 +258,21 @@ nicht erneut auf dem Bankrechner heruntergeladen werden.
 Beide Quellen A und B konvertieren:
 
 ```bash
-python3 convert_data.py convert \
+python3 analyzer.py 10k portable convert \
   --sources A B \
-  --firm-years data/firm_years.json \
-  --firm-years-labels data/firm_years_labels.json \
-  --output-dir data/portable_full \
+  --firm-years data/raw/10k/zenodo-17121948/firm_years.json \
+  --firm-years-labels data/raw/10k/zenodo-17121948/firm_years_labels.json \
+  --output-dir data/processed/10k/portable_full \
   --verify-after
 ```
 
 Nur mit der großen Haupt-JSON arbeiten:
 
 ```bash
-python3 convert_data.py convert \
+python3 analyzer.py 10k portable convert \
   --json-only \
-  --firm-years data/firm_years.json \
-  --output-dir data/portable_json_only \
+  --firm-years data/raw/10k/zenodo-17121948/firm_years.json \
+  --output-dir data/processed/10k/portable_json_only \
   --verify-after
 ```
 
@@ -259,16 +284,16 @@ Arbeitsspeicher. Ein abgebrochener Lauf kann mit `--resume` fortgesetzt werden.
 Mit dem Release-Asset `sec_submissions_2026-08-07.zip` und dem portablen A-Bundle:
 
 ```bash
-python3 build_default_events.py extract \
-  --archive data/sec_submissions_2026-08-07.zip \
-  --portable-dir data/portable_full \
+python3 analyzer.py sec events extract \
+  --archive data/raw/sec/2026-08-07/sec_submissions_2026-08-07.zip \
+  --portable-dir data/processed/10k/portable_full \
   --source-scope A \
-  --output-dir data/sec_credit_events_2026-08-07 \
+  --output-dir data/processed/sec/credit_events/2026-08-07 \
   --snapshot-date 2026-08-07
 
-python3 build_default_events.py verify \
-  --bundle data/sec_credit_events_2026-08-07 \
-  --archive data/sec_submissions_2026-08-07.zip
+python3 analyzer.py sec events verify \
+  --bundle data/processed/sec/credit_events/2026-08-07 \
+  --archive data/raw/sec/2026-08-07/sec_submissions_2026-08-07.zip
 ```
 
 ## Feste Erwartungswerte der realen Daten
@@ -298,7 +323,7 @@ Die Tests prüfen zusätzlich unter anderem:
 
 ## Verständliche Interpretation des Outputs
 
-`data/sec_credit_events_2026-08-07/sec_credit_event_candidates.csv` enthält pro
+`data/processed/sec/credit_events/2026-08-07/sec_credit_event_candidates.csv` enthält pro
 Kandidatenmeldung unter anderem:
 
 | Feld | Bedeutung |
@@ -316,41 +341,53 @@ Kreditereignis“**, nicht: **„Das Unternehmen ist sicher ausgefallen“**.
 
 ## Synthetische Legacy-Schnittstellendemo
 
-`probability_demo.py` bleibt als reine UI-/Schemafixture erhalten. Die dort sichtbaren
+`tenk_analyzer.demo.probability` bleibt als reine UI-/Schemafixture erhalten. Die dort sichtbaren
 Werte wie Apples erfundene `0,80 %` sind **keine Modellergebnisse** und werden weiterhin
 unübersehbar als synthetisch markiert. Für echte Berechnungen ist ausschließlich
-`pd_score.py` mit dem gehashten Modellartefakt vorgesehen. Details der alten Fixture
-stehen in [`PROBABILITY_DEMO_README_DE.md`](PROBABILITY_DEMO_README_DE.md).
+`python3 analyzer.py pd score` mit dem gehashten Modellartefakt vorgesehen. Details
+der alten Fixture stehen in
+[`docs/guides/probability-demo.de.md`](docs/guides/probability-demo.de.md).
 
 ## Projektstruktur
 
 ```text
-config.py                       zentrale, geprüfte Konfiguration
-data_reader.py                  Streaming-Reader und Textnormalisierung
-convert_data.py                 JSON -> portable gzip-JSONL-Shards
-build_default_events.py         SEC-Kandidaten extrahieren und prüfen
-test_build_default_events.py    Unit-, Integrations- und Realdatentests
-download_pd_data.py             gepinnte intakte Finanzdaten sicher herunterladen
-pd_dataset.py                   leakage-sichere Folgejahr-Labels und Zeit-Splits
-pd_training_file.py             einzelnes PD-Trainingsasset bauen, prüfen und lesen
-pd_features.py                  28 interpretierbare Finanzkennzahlen
-pd_math.py                      Regression, Platt-Kalibrierung und Metriken
-pd_train.py                     reproduzierbarer Train-/Kalibrier-/Testlauf
-pd_score.py                     strikte Offline-JSON- und Klarsichtausgabe
-data/bankruptcy_pd_training_v1.jsonl.gz  einzelnes PD-Trainingsasset im Release/Offline-ZIP
-models/                         gehashtes, fertig trainiertes Modellartefakt
+analyzer.py                     einheitlicher Offline-Einstieg ohne Installation
+tenk_analyzer/                  importierbares Standardbibliothek-only Python-Paket
+tenk_analyzer/mda/              10-K-Reader, Konfiguration und portable Konvertierung
+tenk_analyzer/sec/              SEC-Kandidaten extrahieren, spiegeln und prüfen
+tenk_analyzer/pd/               PD-Daten, Training, Mathematik und Scoring
+tenk_analyzer/demo/             ausschließlich synthetische Legacy-Schnittstellendemo
+tests/{mda,sec,pd,demo}/        thematisch getrennte Unit-, Integrations- und Realdatentests
 examples/pd_model/              Apple, fiktionale Fälle und Erwartungswerte
-test_pd_training_file.py        Format-, Manipulations- und Reproduzierbarkeitstests
-test_pd_*.py                    weitere Daten-, Mathematik-, Trainings- und Scoringtests
-probability_demo.py             offline PD-Schnittstellendemo mit Testfixtures
-test_probability_demo.py        26 Erwartungswert- und Guardrail-Tests
 examples/probability_demo/      ausschließlich synthetische Legacy-Fixtures
-data/sec_credit_events_*/       kompakte Kandidaten- und Coverage-Daten
-data/sec_credit_event_documents_*/  Offline-Belege und Index
-BANK_TRANSFER_README_DE.md       kurze Anleitung für den Datentransfer
-MODEL_CARD_BANKRUPTCY_PD12M_DE.md  Methodik, Kalibrierung und Modellgrenzen
-THIRD_PARTY_NOTICES.md           Datenquellen, Attribution und Lizenzhinweise
+data/raw/                       unveränderte lokale Quellen; große Dateien nicht in Git
+data/catalog/                   Downloadadressen, Zielpfade, Größen und Hashes
+data/reference/                 kleine autoritative AAER-/Wörterbuchdateien
+data/processed/                 portable 10-K- und abgeleitete SEC-Bundles
+data/training/pd/               einzelnes PD-Trainingsasset samt Prüfsumme
+data/releases/                  lokale Release-Pakete bzw. deren Prüfsummen
+models/pd/                      gehashtes, fertig trainiertes Modellartefakt
+docs/guides/                    Bedienungs- und Transferanleitungen
+docs/model-cards/               Methodik, Kalibrierung und Modellgrenzen
+docs/releases/                  historische, versionsgebundene Release Notes
+THIRD_PARTY_NOTICES.md          Datenquellen, Attribution und Lizenzhinweise
 ```
+
+Die vollständige Pfadkonvention, Befehlsmigration und Trennung zwischen Roh-,
+Referenz-, Verarbeitungs- und Trainingsdaten beschreibt
+[`docs/architecture/repository-layout.de.md`](docs/architecture/repository-layout.de.md).
+
+Bereits vorhandene Dateien aus dem früheren flachen `data/`-Ordner lassen sich
+zuerst ohne Änderung planen und danach konfliktgeschützt verschieben:
+
+```bash
+python3 analyzer.py layout migrate-data
+python3 analyzer.py layout migrate-data --apply
+```
+
+Der Migrationsbefehl kopiert keine großen Daten und überschreibt keine vorhandenen
+Ziele. Bei einem Konflikt beendet er sich mit Exitcode `2` und lässt beide Pfade
+unverändert.
 
 CIK und SEC-Aktenzeichen in Excel ausdrücklich als **Text** importieren. Andernfalls
 kann Excel führende Nullen entfernen oder Aktenzeichen als Datum umformatieren.

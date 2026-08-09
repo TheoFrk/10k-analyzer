@@ -1,0 +1,188 @@
+{
+  "assets": [
+    {
+      "byte_count": 4907792075,
+      "download_url": "https://zenodo.org/records/17121948/files/firm_years.json?download=1",
+      "filename": "firm_years.json",
+      "id": "zenodo-firm-years-v1",
+      "install_path": "data/raw/10k/zenodo-17121948/firm_years.json",
+      "kind": "upstream_raw_data",
+      "md5": "0cb5cf3253e3d7e1c84cb604e819da9f",
+      "source_record": "https://doi.org/10.5281/zenodo.17121948",
+      "version": "1.0.0"
+    },
+    {
+      "byte_count": 715865218,
+      "download_url": "https://zenodo.org/records/17121948/files/firm_years_labels.json?download=1",
+      "filename": "firm_years_labels.json",
+      "id": "zenodo-firm-years-labels-v1",
+      "install_path": "data/raw/10k/zenodo-17121948/firm_years_labels.json",
+      "kind": "upstream_raw_data",
+      "md5": "ebb7dd91abc5c6071cd9c544b7e4b8ee",
+      "source_record": "https://doi.org/10.5281/zenodo.17121948",
+      "version": "1.0.0"
+    },
+    {
+      "byte_count": 178477,
+      "download_url": "https://zenodo.org/records/17121948/files/aaer_mark5.csv?download=1",
+      "filename": "aaer_mark5.csv",
+      "id": "zenodo-aaer-labels-v1",
+      "install_path": "data/reference/aaer/aaer_mark5.csv",
+      "kind": "reference_data",
+      "md5": "bc525d3dbe1a837fd2776e953d1f18de",
+      "sha256": "5d20d3b5a17436ce6f76010e7c00f4309e145917883e4a49da67f61de4420e49",
+      "source_record": "https://doi.org/10.5281/zenodo.17121948",
+      "version": "1.0.0"
+    },
+    {
+      "byte_count": 6408841,
+      "filename": "Loughran-McDonald_MasterDictionary_1993-2025.csv",
+      "id": "loughran-mcdonald-master-dictionary-1993-2025",
+      "install_path": "data/reference/loughran_mcdonald/Loughran-McDonald_MasterDictionary_1993-2025.csv",
+      "kind": "reference_data",
+      "sha256": "147cb24a1687ccde60363a0fa29c62be4097debcc698c01a83e51bb8a176dbb3",
+      "source_page": "https://sraf.nd.edu/loughranmcdonald-master-dictionary/",
+      "usage_scope": "academic_research"
+    },
+    {
+      "byte_count": 1556242184,
+      "download_url": "https://github.com/TheoFrk/10k-analyzer/releases/download/data-2026-08-07/sec_submissions_2026-08-07.zip",
+      "filename": "sec_submissions_2026-08-07.zip",
+      "id": "sec-submissions-snapshot-2026-08-07",
+      "install_path": "data/raw/sec/2026-08-07/sec_submissions_2026-08-07.zip",
+      "kind": "release_raw_snapshot",
+      "release_tag": "data-2026-08-07",
+      "sha256": "9ca4642200dbcc450df46184c933ae3a1b40a0ccbd9d11354493df92f1ddd610",
+      "upstream_url": "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip"
+    },
+    {
+      "byte_count": 13196887,
+      "download_url": "https://raw.githubusercontent.com/sowide/bankruptcy_dataset/6317c5a9a9acfb9bbd34efb111ca6fb9711c1e96/american_bankruptcy_dataset.csv",
+      "filename": "american_bankruptcy_dataset.csv",
+      "id": "american-bankruptcy-dataset-pinned-v1",
+      "install_path": "data/raw/pd/american-bankruptcy-v1/american_bankruptcy_dataset.csv",
+      "kind": "upstream_raw_data",
+      "sha256": "1aff805af8d2f4368ffcd876814a4589e09905a9cbac289a7b780ed0f7a2478a",
+      "source_commit": "6317c5a9a9acfb9bbd34efb111ca6fb9711c1e96",
+      "source_repository": "https://github.com/sowide/bankruptcy_dataset"
+    },
+    {
+      "availability": "local_archive; no source URL is recorded in the project",
+      "byte_count": 2938544,
+      "filename": "lopucki_brd_2023-01-12.zip",
+      "id": "lopucki-brd-local-2023-01-12",
+      "install_path": "data/raw/pd/lopucki/lopucki_brd_2023-01-12.zip",
+      "kind": "optional_local_raw_data",
+      "sha256": "03a17b10802b26eefce1d30a4dd45e774b3a252a16ad8fae60116185d97dfe70"
+    },
+    {
+      "byte_count": 7044363,
+      "download_url": "https://github.com/TheoFrk/10k-analyzer/releases/download/pd-model-v1.1.0/bankruptcy_pd_training_v1.jsonl.gz",
+      "filename": "bankruptcy_pd_training_v1.jsonl.gz",
+      "id": "bankruptcy-pd-training-v1",
+      "install_path": "data/training/pd/bankruptcy_pd_training_v1.jsonl.gz",
+      "kind": "derived_training_data",
+      "release_tag": "pd-model-v1.1.0",
+      "sha256": "9226a9749ae7d1349eaacfd79b090bad84b4286a5e459036aabc1ef002fc8d51",
+      "target": "chapter_7_or_11_bankruptcy_within_12_months"
+    },
+    {
+      "byte_count": 34071,
+      "download_url": "https://github.com/TheoFrk/10k-analyzer/releases/download/pd-model-v1.0.0/american_listed_bankruptcy_pd12m_v1.json",
+      "filename": "american_listed_bankruptcy_pd12m_v1.json",
+      "id": "american-listed-bankruptcy-pd12m-model-v1",
+            "install_path": "models/pd/american_listed_bankruptcy_pd12m_v1.json",
+      "kind": "model_artifact",
+      "release_tag": "pd-model-v1.0.0",
+      "sha256": "c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895",
+      "version": "1.0.0"
+    },
+    {
+      "byte_count": 7160235,
+      "download_url": "https://github.com/TheoFrk/10k-analyzer/releases/download/pd-model-v1.1.0/bankruptcy_pd_offline_v1.1.0.zip",
+      "filename": "bankruptcy_pd_offline_v1.1.0.zip",
+      "id": "bankruptcy-pd-offline-v1.1.0",
+      "install_path": "data/releases/pd-model-v1.1.0/bankruptcy_pd_offline_v1.1.0.zip",
+      "kind": "offline_release_bundle",
+      "release_tag": "pd-model-v1.1.0",
+      "sha256": "198a336a49278977671e832bd12299328229cca5082a6d7de1109a11ad5282ac"
+    },
+    {
+      "byte_count": 14837579,
+      "download_url": "https://github.com/TheoFrk/10k-analyzer/releases/download/data-2026-08-07/bank_transfer_default_events_2026-08-07.zip",
+      "filename": "bank_transfer_default_events_2026-08-07.zip",
+      "id": "bank-transfer-default-events-2026-08-07",
+      "install_path": "data/releases/data-2026-08-07/bank_transfer_default_events_2026-08-07.zip",
+      "kind": "offline_release_bundle",
+      "release_tag": "data-2026-08-07",
+      "sha256": "3d392b8242969c91fb6832a75dd11e3d80efaa6485790d7235fdbfeba4f03ba3"
+    },
+    {
+      "byte_count": 1348479840,
+      "download_url": "https://github.com/TheoFrk/10k-analyzer/releases/download/data-2026-08-07/bank_transfer_full_offline_2026-08-07.zip",
+      "filename": "bank_transfer_full_offline_2026-08-07.zip",
+      "id": "bank-transfer-full-offline-2026-08-07",
+      "install_path": "data/releases/data-2026-08-07/bank_transfer_full_offline_2026-08-07.zip",
+      "kind": "offline_release_bundle",
+      "release_tag": "data-2026-08-07",
+      "sha256": "05b10202f966a6504a7c7ee841f43bfdac53954605e2cecc171f2f85bed05cbb"
+    },
+    {
+      "available_in": [
+        "bank-transfer-default-events-2026-08-07",
+        "bank-transfer-full-offline-2026-08-07"
+      ],
+      "byte_count": 966937,
+      "filename": "sec_credit_event_candidates.csv",
+      "id": "sec-credit-event-candidates-2026-08-07",
+            "install_path": "data/processed/sec/credit_events/2026-08-07/sec_credit_event_candidates.csv",
+      "kind": "derived_data",
+      "row_count": 1779,
+      "sha256": "4dcf36af5e688ab426530fb172b618579f9743d026b170813d4df610a2a3dfbf"
+    },
+    {
+      "available_in": [
+        "bank-transfer-default-events-2026-08-07",
+        "bank-transfer-full-offline-2026-08-07"
+      ],
+      "byte_count": 1168765,
+      "filename": "sec_issuer_coverage.csv",
+      "id": "sec-issuer-coverage-2026-08-07",
+            "install_path": "data/processed/sec/credit_events/2026-08-07/sec_issuer_coverage.csv",
+      "kind": "derived_data",
+      "row_count": 5169,
+      "sha256": "01c54623c2a19c44ff2a694e4b576e08aff84d8c024d33aba572bb77ae4fa7a8"
+    },
+    {
+      "available_in": [
+        "bank-transfer-default-events-2026-08-07",
+        "bank-transfer-full-offline-2026-08-07"
+      ],
+      "byte_count": 12028221,
+      "filename": "sec_credit_event_documents.zip",
+      "id": "sec-credit-event-documents-2026-08-07",
+            "install_path": "data/processed/sec/credit_event_documents/2026-08-07/sec_credit_event_documents.zip",
+      "kind": "derived_data_archive",
+      "sha256": "23ccf0aac5ec5069627647fd103033e80495adc5d1e165721a197f4c120f13a9"
+    }
+  ],
+  "catalog_schema_version": 1,
+  "git_policy": {
+        "ignored_large_data": [
+            "data/raw/**/*.json",
+            "data/raw/**/*.zip",
+            "data/raw/pd/american-bankruptcy-v1/*",
+            "data/processed/10k/portable_*",
+            "data/training/pd/*.jsonl.gz",
+            "data/releases/**/*.zip"
+        ],
+        "tracked": [
+            "data/README.md",
+            "data/catalog/assets.json",
+            "data/reference/**",
+            "data/processed/sec/**",
+            "data/**/*.sha256"
+        ]
+  },
+  "repository": "https://github.com/TheoFrk/10k-analyzer"
+}
