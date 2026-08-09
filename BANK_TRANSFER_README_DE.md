@@ -2,11 +2,22 @@
 
 ## Welches Paket?
 
-`bankruptcy_pd_offline_v1.0.0.zip` ist das neue, kleine Komplettpaket für das
-kalibrierte Insolvenzmodell. Es enthält Modell, Scoring- und Trainingscode, die
-13-MB-Autorendatei mit CC-BY-4.0-Lizenz, Apple-/Fiktionsbeispiele und alle PD-Tests.
-Für reines Scoring ist nur das noch kleinere Modellartefakt plus Code nötig; der
-Trainingsdatensatz wird erst zur Reproduktion des Trainings gebraucht.
+`bankruptcy_pd_offline_v1.1.0.zip` ist das kleine Komplettpaket für das kalibrierte
+Insolvenzmodell. Es enthält Modell, Scoring- und Trainingscode, die einzelne
+komprimierte PD-Trainingsdatei mit eingebetteter CC-BY-4.0-Attribution,
+Apple-/Fiktionsbeispiele und alle PD-Tests. Für reines Scoring ist nur das noch
+kleinere Modellartefakt plus Code nötig; die Trainingsdatei wird erst zur
+Reproduktion des Trainings gebraucht.
+
+Alternativ können `bankruptcy_pd_training_v1.jsonl.gz` und die gleichnamige
+`.sha256`-Datei einzeln übertragen werden, wenn Code und Modell schon vorhanden sind.
+Das Asset enthält alle X1–X18-Rohwerte, das leakage-sichere Folgejahr-Target, den
+Zeit-Split sowie Provenienz, Lizenz und feste Erwartungswerte im Manifest.
+
+```powershell
+Get-FileHash .\bankruptcy_pd_training_v1.jsonl.gz -Algorithm SHA256
+Get-Content .\bankruptcy_pd_training_v1.jsonl.gz.sha256
+```
 
 `bank_transfer_default_events_2026-08-07.zip` enthält nur die neuen
 Insolvenz-/Kreditereignis-Kandidaten, alle SEC-Belege, den Offline-Prüfer und die Tests.
@@ -29,6 +40,12 @@ vollständiger Labels weiterhin nicht verfügbar. Die separaten SEC-Ereigniskand
 stehen bis zur inhaltlichen Prüfung weiterhin auf `unreviewed` und wurden nicht als
 Trainingslabels verwendet.
 
+Eine Datei pro Ziel ist sinnvoll; ein Universal-Merge ist es nicht. AAER-Enforcement,
+SEC-Kandidaten und Chapter-7/11-Insolvenz haben unterschiedliche Labels und
+Populationen. Das PD-Trainingsasset enthält daher weder AAER-/SEC-Daten noch das
+Loughran-McDonald-Wörterbuch. Auch `status_label` fehlt absichtlich, weil es in der
+Roh-CSV Zukunftsinformation über später insolvente Unternehmen enthält.
+
 ## Sicherer Transfer
 
 1. Nur einen von der Bank freigegebenen Kanal verwenden, zum Beispiel einen
@@ -41,8 +58,8 @@ Trainingslabels verwendet.
 PowerShell:
 
 ```powershell
-Get-FileHash .\bankruptcy_pd_offline_v1.0.0.zip -Algorithm SHA256
-Get-Content .\bankruptcy_pd_offline_v1.0.0.zip.sha256
+Get-FileHash .\bankruptcy_pd_offline_v1.1.0.zip -Algorithm SHA256
+Get-Content .\bankruptcy_pd_offline_v1.1.0.zip.sha256
 ```
 
 Für eines der alten 10-K-/SEC-Pakete entsprechend:
@@ -58,8 +75,8 @@ entsprechenden Dateinamen einsetzen.
 Danach entpacken:
 
 ```powershell
-Expand-Archive .\bankruptcy_pd_offline_v1.0.0.zip .\10k_pd_model
-Set-Location .\10k_pd_model\10k-analyzer-pd-v1.0.0
+Expand-Archive .\bankruptcy_pd_offline_v1.1.0.zip .\10k_pd_model
+Set-Location .\10k_pd_model\10k-analyzer-pd-v1.1.0
 py -3 .\pd_score.py .\examples\pd_model\apple_2024_request.json --human
 ```
 
@@ -75,13 +92,34 @@ Set-Location .\10k_mda_project
 PD-Modell und feste Apple-/Fiktionswerte:
 
 ```powershell
-py -3 -m unittest -v test_download_pd_data.py test_pd_dataset.py test_pd_features.py test_pd_math.py test_pd_train.py test_pd_score.py
+py -3 -m unittest -v test_download_pd_data.py test_pd_dataset.py test_pd_training_file.py test_pd_features.py test_pd_math.py test_pd_train.py test_pd_score.py
 ```
 
-Erwartung im neuen PD-Paket: 126 Tests und `OK`. Das reale Training wird einmal
-ausgeführt und muss das Modell bytegenau mit SHA-256
+Erwartung im entpackten PD-Paket: `Ran 154 tests`, `OK (skipped=6)`, also 148
+bestandene Tests und sechs sichtbare Skips für die optionale Autoren-CSV. Das reale
+Training wird aus der einzelnen Trainingsdatei ausgeführt und muss das Modell
+bytegenau mit SHA-256
 `c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`
 reproduzieren.
+
+Trainingsdatei prüfen und Modell reproduzieren:
+
+```powershell
+py -3 .\pd_training_file.py verify .\data\bankruptcy_pd_training_v1.jsonl.gz
+py -3 .\pd_training_file.py summary .\data\bankruptcy_pd_training_v1.jsonl.gz
+py -3 .\pd_train.py --training-file .\data\bankruptcy_pd_training_v1.jsonl.gz --output .\reproduced_model.json
+Get-FileHash .\reproduced_model.json -Algorithm SHA256
+```
+
+Die ursprüngliche Autoren-CSV wird nur für einen optionalen Audit oder Neuaufbau
+benötigt. Sie kann gepinnt geladen und ohne Überschreiben des Release-Assets in eine
+separate Datei konvertiert werden:
+
+```powershell
+py -3 .\download_pd_data.py --output .\data\american_bankruptcy_dataset.csv
+py -3 .\pd_training_file.py build .\data\american_bankruptcy_dataset.csv .\out\bankruptcy_pd_training_v1.jsonl.gz
+py -3 .\pd_training_file.py verify .\out\bankruptcy_pd_training_v1.jsonl.gz
+```
 
 Schnelle Tests mit festen Erwartungswerten:
 

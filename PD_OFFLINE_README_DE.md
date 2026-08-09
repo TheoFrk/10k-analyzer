@@ -1,4 +1,4 @@
-# Offline-Paket: kalibrierte 12M-Insolvenz-PD v1.0.0
+# Offline-Paket: kalibrierte 12M-Insolvenz-PD v1.1.0
 
 Dieses Paket läuft mit Python 3.10+ und ausschließlich der Standardbibliothek. Für
 Scoring und Tests ist kein Internetzugang erforderlich.
@@ -8,8 +8,8 @@ Scoring und Tests ist kein Internetzugang erforderlich.
 PowerShell:
 
 ```powershell
-Get-FileHash .\bankruptcy_pd_offline_v1.0.0.zip -Algorithm SHA256
-Get-Content .\bankruptcy_pd_offline_v1.0.0.zip.sha256
+Get-FileHash .\bankruptcy_pd_offline_v1.1.0.zip -Algorithm SHA256
+Get-Content .\bankruptcy_pd_offline_v1.1.0.zip.sha256
 ```
 
 Die Hexwerte müssen exakt gleich sein.
@@ -17,8 +17,8 @@ Die Hexwerte müssen exakt gleich sein.
 ## 2. Apple-Beispiel ausführen
 
 ```powershell
-Expand-Archive .\bankruptcy_pd_offline_v1.0.0.zip .\bankruptcy_pd
-Set-Location .\bankruptcy_pd\10k-analyzer-pd-v1.0.0
+Expand-Archive .\bankruptcy_pd_offline_v1.1.0.zip .\bankruptcy_pd
+Set-Location .\bankruptcy_pd\10k-analyzer-pd-v1.1.0
 py -3 .\pd_score.py .\examples\pd_model\apple_2024_request.json --human
 ```
 
@@ -39,25 +39,51 @@ Response-Hashes stehen in `examples\pd_model\expected_results.json`.
 ## 4. Alle Pakettests
 
 ```powershell
-py -3 -m unittest -v test_download_pd_data.py test_pd_dataset.py test_pd_features.py test_pd_math.py test_pd_train.py test_pd_score.py
+py -3 -m unittest -v test_download_pd_data.py test_pd_dataset.py test_pd_training_file.py test_pd_features.py test_pd_math.py test_pd_train.py test_pd_score.py
 ```
 
-Erwartung: 126 Tests, `OK`. Der Testlauf trainiert das Modell einmal neu und vergleicht
-es bytegenau mit dem mitgelieferten Artefakt.
+Erwartung im entpackten Paket: `Ran 154 tests`, `OK (skipped=6)`, also 148 bestandene
+Tests und sechs sichtbare Skips für die nicht mitgelieferte optionale Autoren-CSV.
+Der Lauf prüft das Trainingsasset auf Manipulationen, trainiert das Modell neu und
+vergleicht es bytegenau mit dem mitgelieferten Artefakt.
 
 ## 5. Training reproduzieren
 
-Die gepinnte Trainingsdatei liegt bereits unter
-`data\american_bankruptcy_dataset.csv`. Ein erneuter Download ist nicht nötig.
+Die einzelne, gepinnte Trainingsdatei liegt bereits unter
+`data\bankruptcy_pd_training_v1.jsonl.gz`. Ein Download weiterer Quellen ist nicht
+nötig.
 
 ```powershell
-py -3 .\pd_dataset.py .\data\american_bankruptcy_dataset.csv
-py -3 .\pd_train.py --data .\data\american_bankruptcy_dataset.csv --output .\reproduced_model.json
+py -3 .\pd_training_file.py verify .\data\bankruptcy_pd_training_v1.jsonl.gz
+py -3 .\pd_training_file.py summary .\data\bankruptcy_pd_training_v1.jsonl.gz
+py -3 .\pd_train.py --training-file .\data\bankruptcy_pd_training_v1.jsonl.gz --output .\reproduced_model.json
 Get-FileHash .\reproduced_model.json -Algorithm SHA256
 ```
 
 Erwarteter SHA-256:
 `c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`.
+
+Das `jsonl.gz` enthält ein selbstbeschreibendes Manifest und 78.682 Firm-Year-
+Beobachtungen. Gespeichert werden die rohen X1–X18, der feste Zeitsplit und das
+leakage-sicher abgeleitete Folgejahr-Target. Quell-Commit, Quellhash,
+CC-BY-4.0-Attribution und alle festen Erwartungswerte stehen direkt im Manifest.
+`status_label` ist nicht enthalten: Dieses Feld markiert in der Rohquelle auch frühe
+Jahre später insolventer Firmen und würde dem Modell Zukunftsinformation geben.
+
+## 6. Optionaler Audit-/Neuaufbaupfad
+
+Nur wenn die abgeleitete Datei gegen die Autorenquelle geprüft oder neu gebaut werden
+soll, wird die 13-MB-CSV benötigt:
+
+```powershell
+py -3 .\download_pd_data.py --output .\data\american_bankruptcy_dataset.csv
+py -3 .\pd_training_file.py build .\data\american_bankruptcy_dataset.csv .\out\bankruptcy_pd_training_v1.jsonl.gz
+py -3 .\pd_training_file.py verify .\out\bankruptcy_pd_training_v1.jsonl.gz
+```
+
+Für das normale Offline-Training ist dieser Pfad unnötig. Die Einzeldatei gehört nur
+zum Insolvenz-PD-Target; AAER-Labels, SEC-Ereigniskandidaten und das
+Loughran-McDonald-Wörterbuch werden bewusst nicht mit ihr vermischt.
 
 ## Fachliche Grenze
 
@@ -67,5 +93,5 @@ ausgegeben. Das Modell ist ein akademisches Forschungswerkzeug, keine automatisc
 Kreditentscheidung und kein regulatorisch freigegebenes Ratingmodell.
 
 Methodik und Validierungswerte: `MODEL_CARD_BANKRUPTCY_PD12M_DE.md`.
-Lizenz und Attribution: `THIRD_PARTY_NOTICES.md` sowie
-`data\american_bankruptcy_dataset_LICENSE.md`.
+Lizenz und Attribution: `THIRD_PARTY_NOTICES.md` sowie das eingebettete Manifest der
+Trainingsdatei.
