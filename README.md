@@ -27,13 +27,19 @@ SEC-8-K-Meldungen.
 - Eine einzelne, deterministische und komprimierte PD-Trainingsdatei mit Rohwerten,
   leakage-sicherem Ziel, Zeitsplit, Provenienz und Lizenzangaben für den Offline-
   Rechner.
-- Reale Apple-FY2024-Anfrage sowie drei fiktionale Erwartungswertfälle.
+- Reale Apple-FY2024-Anfragen sowie drei fiktionale Erwartungswertfälle jeweils für
+  die Insolvenz-PD und die getrennte MD&A-Textanalyse.
+- Reproduzierbare Einzelfiling-MD&A-Merkmale A–D mit Satzstruktur- und
+  Risikothemen-Proxys; relative Merkmale E und Metadaten F sind noch nicht enthalten.
+- Optionaler OpenAI-Zweitleser über einen lokalen API-Key: explizites Opt-in,
+  Evidence-only-Schema, quellgetreue Zitate, lokale deutsche Erklärvorlagen und
+  keine Vermischung mit der Insolvenz-PD.
 - Standardbibliothek-only Python-Code; keine Installation externer Pakete nötig.
-- Mehr als 150 Unit- und Integrationstests mit synthetischen Fällen,
+- Mindestens 268 Unit- und Integrationstests mit synthetischen Fällen,
   Manipulationsprüfungen und fest hinterlegten Erwartungswerten der realen Daten und
   Bundles.
 
-Die beiden Zielgrößen bleiben bewusst getrennt:
+Die Zielgrößen und Datenpfade bleiben bewusst getrennt:
 
 1. **AAER-/Fraud-Screening:** Die Zenodo-AAER-Daten dienen als Labels für bekannte
    Bilanzierungs-/Enforcement-Auffälligkeiten.
@@ -51,6 +57,21 @@ Trainingsdatei bündelt deshalb nur alle für **das Insolvenz-PD-Target** benöt
 Beobachtungen und Metadaten. Andere Projektquellen werden nicht hineingemischt.
 
 ## Downloads
+
+Den **aktuellen Code**, die Apple-MD&A-Anfrage und die drei fiktionalen
+MD&A-Testfälle bezieht man über
+[`TheoFrk/10k-analyzer`](https://github.com/TheoFrk/10k-analyzer) mit
+**Code → Download ZIP** oder per `git clone`. Bis zu einem gesondert freigegebenen
+Merge liegt dieser Stand auf
+[`agent/reorganize-project`](https://github.com/TheoFrk/10k-analyzer/tree/agent/reorganize-project)
+in PR #4; `main` darf nicht
+als bereits aktualisiert vorausgesetzt werden. Vor dem Transfer auf den Bankrechner
+wird der Hash der tatsächlich heruntergeladenen Repository-ZIP lokal erzeugt und am
+Ziel verglichen. Es wird für diese Änderung bewusst kein neues Release-ZIP gebaut.
+
+Die folgenden großen Release-Assets bleiben unveränderte historische Snapshots. Sie
+werden bei Bedarf zusätzlich zum aktuellen Repository übertragen; insbesondere
+enthalten sie noch nicht den aktuellen Befehl `10k analyze` und seine neuen Beispiele.
 
 Alle großen Dateien liegen im GitHub-Release
 [`data-2026-08-07`](https://github.com/TheoFrk/10k-analyzer/releases/tag/data-2026-08-07),
@@ -104,6 +125,70 @@ Weiterführende Dokumentation:
 - [Lokaler Datenkatalog und Zielpfade](data/README.md)
 - [Versionierte Modellartefakte](models/README.md)
 - [Synthetische Legacy-Wahrscheinlichkeitsdemo](docs/guides/probability-demo.de.md)
+- [MD&A-Einzelfilinganalyse und optionaler LLM-Zweitleser](docs/guides/mda-analysis.de.md)
+- [Release-Hinweise MD&A-Analyse v1.0.0](docs/releases/mda-analysis-v1.0.0.de.md)
+
+## Funktionsstatus
+
+| Bereich | Status | Bedeutung |
+|---|---|---|
+| 10-K-Streaming, Bereinigung und portable Konvertierung | verfügbar | offline und für große Quelldateien ausgelegt |
+| Einzelfiling-MD&A-Merkmale A–D plus Struktur/Themensuche | verfügbar | deskriptive Signale, keine Wahrscheinlichkeit |
+| Optionaler LLM-Zweitleser mit exakten Belegzitaten | verfügbar | nur mit `--send-text-to-openai` und `gpt-5.6-luna`; unkalibriert und prüfpflichtig |
+| Relative Merkmale E, Metadaten F und vollständiges AAER-Modell | geplant | benötigt Korpus-, SQLite-, Modell- und OOT-Validierung |
+| Kalibrierte Chapter-7/11-Insolvenz-PD | verfügbar | separates Finanzmodell ohne Texteingang |
+| Breitere Zahlungsausfall-PD | nicht verfügbar | vollständige Default-Labels fehlen weiterhin |
+
+## MD&A-Textanalyse sofort ausprobieren
+
+Reales Apple-FY2024-MD&A vollständig offline:
+
+```bash
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/apple_2024_request.json \
+  --human
+```
+
+Ein fiktionaler Belastungsfall:
+
+```bash
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  --human
+```
+
+Der Output erklärt unter anderem Satzlänge und Klammerung, Loughran-McDonald-Ton,
+Hedging sowie explizite Liquiditäts-, Covenant- und Going-Concern-Begriffe. Er heißt
+bewusst **Textsignal**, nicht Betrugs- oder Ausfallwahrscheinlichkeit.
+
+Unter Windows/PowerShell lautet der Apple-Aufruf:
+
+```powershell
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
+```
+
+Nur nach ausdrücklicher Freigabe für öffentliche beziehungsweise synthetische Texte:
+
+```bash
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  --send-text-to-openai \
+  --human
+```
+
+Der Onlinepfad unterstützt ausschließlich `gpt-5.6-luna`. Der Schlüssel kommt aus
+der Prozessvariable `OPENAI_API_KEY`. Nur auf POSIX kann alternativ die private
+Datei `~/.config/10k-analyzer/openai.env` außerhalb des Projekts verwendet werden;
+sie benötigt Rechte `0600`, ein absoluter Alternativpfad ist über
+`TENK_OPENAI_ENV_FILE` möglich. Unter Windows wird ausschließlich eine
+Sitzungsvariable verwendet, nie eine Projektdatei. `.env.local` wird absichtlich
+auf keiner Plattform gelesen. Extern gehen höchstens 24 ausgewählte Passagen mit je 1.200 Zeichen und
+keine Dokumentmetadaten; kurze oder signalreiche Texte können dadurch trotzdem
+weitgehend abgedeckt sein. Das normale lokale JSON enthält diese Passagen im
+Klartext. `store: false` ist weder ein ZDR-Versprechen noch ein Ausschluss normaler
+API-Datenkontrollen oder Prompt-Caching. Details zu vollständigen Offline-Replays,
+Datenschutz, Schema und Interpretation stehen in
+[`docs/guides/mda-analysis.de.md`](docs/guides/mda-analysis.de.md).
 
 ## Insolvenzmodell sofort ausprobieren
 
@@ -197,11 +282,10 @@ python3 -m unittest discover -s tests/pd -v
 
 Das unveränderte historische v1.1-Paket hält 154 ausgeführte Tests fest: 148
 bestanden, sechs wegen der dort nicht mitgelieferten Autoren-CSV sichtbar
-übersprungen. Die aktuelle reorganisierte Suite umfasst 213 Tests. Ein frischer
-Git-Clone ohne große Release-Assets endet mit `OK (skipped=10)`; nach Installation
-der einzelnen PD-Trainingsdatei mit `OK (skipped=8)`. Im vollständigen lokalen
-Datenbestand endet der Lauf mit `OK (skipped=1)`; nur der bewusst separat zu
-aktivierende 1,3-GB-Vollhash-Test bleibt aus. Die Suite prüft unter anderem die neue
+übersprungen. Die aktuelle reorganisierte Suite umfasst mindestens 268 Tests; die
+genaue Zahl und die sichtbaren Skips hängen von den lokal installierten großen
+Assets ab. Im vollständigen lokalen Datenbestand bleibt nur der bewusst separat zu
+aktivierende 1,3-GB-Vollhash-Test aus. Die Suite prüft unter anderem die neue
 Pfad-/CLI-Struktur, deterministische Bytes, Manipulationserkennung und – sobald das
 Einzelasset vorhanden ist – die bytegenaue Modellreproduktion.
 
@@ -353,12 +437,13 @@ der alten Fixture stehen in
 ```text
 analyzer.py                     einheitlicher Offline-Einstieg ohne Installation
 tenk_analyzer/                  importierbares Standardbibliothek-only Python-Paket
-tenk_analyzer/mda/              10-K-Reader, Konfiguration und portable Konvertierung
+tenk_analyzer/mda/              Reader, Textmerkmale, optionale LLM-Evidenz, Konvertierung
 tenk_analyzer/sec/              SEC-Kandidaten extrahieren, spiegeln und prüfen
 tenk_analyzer/pd/               PD-Daten, Training, Mathematik und Scoring
 tenk_analyzer/demo/             ausschließlich synthetische Legacy-Schnittstellendemo
 tests/{mda,sec,pd,demo}/        thematisch getrennte Unit-, Integrations- und Realdatentests
 examples/pd_model/              Apple, fiktionale Fälle und Erwartungswerte
+examples/mda_analysis/          reales Apple-MD&A, drei fiktionale Profile und Erwartungswerte
 examples/probability_demo/      ausschließlich synthetische Legacy-Fixtures
 data/raw/                       unveränderte lokale Quellen; große Dateien nicht in Git
 data/catalog/                   Downloadadressen, Zielpfade, Größen und Hashes

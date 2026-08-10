@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "request_id": "fictional-layered-fy2018",
+  "is_fictional": true,
+  "filing": {
+    "cik": 9000000002,
+    "name": "FICTIONAL LAYERED SYSTEMS",
+    "city": "AUSTIN",
+    "state": "TX",
+    "incorp_state": "DE",
+    "sic": "7372",
+    "filing_type": "10-K",
+    "fye": "31-12",
+    "filing_date": "29-03-2019",
+    "reporting_date": "31-12-2018",
+    "url": "",
+    "mda": "Management believes that the company made substantial progress during the year. Revenue from subscription products increased, the sales organization entered new markets, and several customer trials advanced to commercial discussions. We generally expect these initiatives to support future growth, although timing may vary. Product development spending increased as planned. The company also added personnel in customer service and compliance. Management evaluates performance using recurring revenue, bookings, and adjusted operating measures. These measures are reviewed together with the financial statements. ##TABLE_START Revenue 1,250; cash 42; debt 690 ##TABLE_END The business used cash in operations because customer collections slowed and implementation costs were higher than anticipated. Approximately forty percent of receivables were outstanding for more than ninety days. The company may seek additional sources of capital. While management currently believes that multiple financing alternatives remain available, those alternatives (which include an extension of the revolving facility, a refinancing supported by assets whose appraised values may change, and a possible issuance that could be delayed by market conditions) have not been committed; furthermore, if the lender applies the covenant calculation in the manner described in the agreement, rather than the alternative interpretation discussed with management, available borrowing could be substantially reduced before several obligations mature. Management obtained a temporary waiver after the reporting date. The waiver expires in six months and does not cover the next annual covenant test. A major customer also postponed an expected deployment. Despite these developments, management continues to focus on long-term opportunities. Near the end of the year, liquidity fell below the internal planning threshold. If collections do not improve and refinancing is not completed, the company may be unable to fund planned operations for the next twelve months."
+  }
+}

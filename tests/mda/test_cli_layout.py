@@ -14,7 +14,7 @@ from unittest import mock
 import analyzer
 from tenk_analyzer import cli, layout, paths
 from tenk_analyzer.demo import probability
-from tenk_analyzer.mda import config, portable, reader
+from tenk_analyzer.mda import analysis, config, portable, reader
 from tenk_analyzer.pd import download_data, score, train, training_file
 from tenk_analyzer.sec import default_events
 
@@ -88,6 +88,7 @@ class DispatcherTests(unittest.TestCase):
             ("layout", "migrate-data"): layout.main,
             ("10k", "config"): config.main,
             ("10k", "inspect"): reader.main,
+            ("10k", "analyze"): analysis.main,
             ("10k", "portable"): portable.main,
             ("sec", "events"): default_events.main,
             ("pd", "download"): download_data.main,

@@ -21,6 +21,7 @@ tests/
   pd/
   demo/
 examples/
+  mda_analysis/
   pd_model/
   probability_demo/
 data/
@@ -43,8 +44,9 @@ docs/
 gleichwertige Modulaufruf lautet `python3 -m tenk_analyzer`. Die eigentliche Logik
 liegt im importierbaren Paket:
 
-- `tenk_analyzer/mda/`: 10-K-Konfiguration, Streaming-Reader und portable
-  JSONL-Konvertierung;
+- `tenk_analyzer/mda/`: 10-K-Konfiguration, Streaming-Reader, portable
+  JSONL-Konvertierung, Einzelfiling-Textmerkmale und ein strikt optionaler
+  OpenAI-Responses-Rand;
 - `tenk_analyzer/sec/`: Extraktion, Spiegelung und Prüfung von SEC-Ereignissen;
 - `tenk_analyzer/pd/`: gepinnter Datendownload, Trainingsdatei, Merkmale,
   Modelltraining und Scoring;
@@ -58,6 +60,7 @@ Die zweistufige Befehlsgruppe steht immer unmittelbar hinter `analyzer.py`:
 python3 analyzer.py --help
 python3 analyzer.py pd score --help
 python3 analyzer.py sec events --help
+python3 analyzer.py 10k analyze --help
 ```
 
 Die wichtigsten Zuordnungen sind:
@@ -72,6 +75,8 @@ Die wichtigsten Zuordnungen sind:
 | Gepinnte Autoren-CSV laden | `python3 analyzer.py pd download` |
 | 10-K-Rohdaten konvertieren | `python3 analyzer.py 10k portable convert --sources A B --verify-after` |
 | Portables 10-K-Bundle prüfen | `python3 analyzer.py 10k portable verify data/processed/10k/portable_full/manifest.json` |
+| Reales Apple-MD&A offline analysieren | `python3 analyzer.py 10k analyze examples/mda_analysis/apple_2024_request.json --human` |
+| Fiktives MD&A offline analysieren | `python3 analyzer.py 10k analyze examples/mda_analysis/fictional_layered_request.json --human` |
 | SEC-Kandidaten extrahieren | `python3 analyzer.py sec events extract` |
 | SEC-Kandidaten prüfen | `python3 analyzer.py sec events verify` |
 | Synthetische Legacy-Demo | `python3 analyzer.py demo probability examples/probability_demo/apple_demo_request.json --human` |
@@ -143,9 +148,15 @@ werden.
 
 Das unveränderte Modellartefakt liegt unter
 `models/pd/american_listed_bankruptcy_pd12m_v1.json`; seine Sidecar-Datei pinnt die
-Bytes. Reale Demonstrationseingaben und fiktionale Erwartungswertfälle liegen unter
-`examples/pd_model/`. Die alte synthetische Schnittstellendemo ist davon sichtbar
-unter `examples/probability_demo/` getrennt.
+Bytes. Reale Demonstrationseingaben und fiktionale Erwartungswertfälle der PD liegen
+unter `examples/pd_model/`. Das echte Apple-FY2024-MD&A, drei fiktionale
+Textprofile, ein Offline-LLM-Fixture und gepinnte Textwerte liegen getrennt unter
+`examples/mda_analysis/`. Die alte synthetische Schnittstellendemo befindet sich
+sichtbar getrennt unter `examples/probability_demo/`.
+
+Die MD&A-Einzelfilinganalyse liefert derzeit absolute Merkmale A–D sowie ergänzende
+Satzstruktur- und Themensignale. Relative Merkmale E und Metadaten F gehören zu
+einem späteren korpusweiten Datenpfad und sind im aktuellen Befehl nicht enthalten.
 
 Alle Tests lassen sich vom Repository-Root aus starten:
 
@@ -157,6 +168,7 @@ Gezielte Läufe verwenden den Themenordner, beispielsweise:
 
 ```bash
 python3 -m unittest discover -s tests/pd -v
+python3 -m unittest discover -s tests/mda -v
 python3 -m unittest discover -s tests/sec -v
 python3 -m unittest discover -s tests/demo -v
 ```
@@ -195,7 +207,7 @@ SEC-Archiv noch die rund 5,6 GB Zenodo-Rohdaten dupliziert.
 | `data/sec_credit_event_documents_2026-08-07/` | `data/processed/sec/credit_event_documents/2026-08-07/` |
 | `data/bankruptcy_pd_training_v1.jsonl.gz` | `data/training/pd/bankruptcy_pd_training_v1.jsonl.gz` |
 | `models/american_listed_bankruptcy_pd12m_v1.json` | `models/pd/american_listed_bankruptcy_pd12m_v1.json` |
-| Root-Testdateien | `tests/{pd,sec,demo}/` |
+| Root-Testdateien | `tests/{mda,pd,sec,demo}/` |
 | Root-Anleitungen | `docs/guides/` und `docs/model-cards/` |
 
 Explizit angegebene Ein- und Ausgabepfade können weiterhin außerhalb dieser
@@ -211,3 +223,10 @@ angepasst. Insbesondere `data-2026-08-07`, `pd-model-v1.0.0` und
 Befehle. Die Dateien unter `docs/releases/` dokumentieren genau diesen historischen
 Stand. Eine künftige Paketversion mit neuem Layout benötigt einen neuen Tag, neue
 Assets und neue Hashes.
+
+Die aktuelle MD&A-Erweiterung wird bis zu einem eigenen Paket ausschließlich über
+den Branch `agent/reorganize-project` / PR #4 beziehungsweise GitHubs
+**Code → Download ZIP** von diesem Branch verteilt. `main` gilt erst nach einem
+gesondert freigegebenen Merge als aktuell. Die Erweiterung verändert kein
+historisches Release-Asset. Der dokumentierte Stand steht in
+[`../releases/mda-analysis-v1.0.0.de.md`](../releases/mda-analysis-v1.0.0.de.md).

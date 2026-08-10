@@ -1,0 +1,241 @@
+= Architektur und Daten
+:lang: de
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+== Entwurfsziele
+
+Die Architektur folgt fünf Leitlinien:
+
+. *Offline-Fähigkeit:* Kernfunktionen und Tests benötigen keine SEC-API und keine
+  externen Python-Pakete.
+. *Zieltrennung:* Textscreening, Insolvenz-PD und ungeprüfte SEC-Kandidaten bleiben
+  getrennte Namensräume und Datenwege.
+. *Reproduzierbarkeit:* Quellen, Manifeste, Modellbytes und Erwartungswerte werden
+  durch feste Hashes und deterministische Serialisierung geschützt.
+. *Streaming:* Mehrere Gigabyte große JSON- und ZIP-Quellen werden nicht vollständig
+  in den Arbeitsspeicher geladen.
+. *Explizite Grenzen:* Unsichere oder nicht verfügbare Zielgrößen werden nicht durch
+  Ersatzlabels vorgetäuscht.
+
+== Repositorystruktur
+
+[source,text]
+----
+analyzer.py                    zentraler Zero-Install-Einstieg
+tenk_analyzer/
+  cli.py                       Dispatcher
+  paths.py                     kanonische Pfade
+  mda/                         10-K-Reader, Konvertierung, Textanalyse, LLM-Rand
+  sec/                         SEC-Ereigniskandidaten und Dokumentbundles
+  pd/                          PD-Daten, Merkmale, Mathematik, Training, Scoring
+  demo/                        rein synthetische Legacy-Schnittstelle
+tests/
+  mda/ sec/ pd/ demo/          thematisch getrennte Tests
+examples/
+  mda_analysis/                Apple-MD&A, drei fiktionale Profile, Erwartungswerte
+  pd_model/                    Apple und drei fiktionale PD-Fälle
+  probability_demo/            ältere synthetische Demo
+data/
+  catalog/ raw/ reference/ processed/ training/ releases/
+models/
+  pd/                          versioniertes Modell und SHA-256
+docs/
+  asciidoc/                    diese konsolidierte Dokumentation
+  architecture/ guides/ model-cards/ releases/
+----
+
+== Laufzeitfluss
+
+[source,text]
+----
+JSON-Anfrage
+   |
+   +--> 10k analyze --> Bereinigung --> Textmerkmale --> optional LLM-Evidenz
+   |
+   +--> pd score -----> Schema/Provenienz --> 28 Merkmale --> Logit --> Platt-PD
+
+Zenodo JSON --> portable convert --> deterministische JSONL.GZ-Shards
+                                      |
+SEC Bulk-ZIP ------------------------>+--> 8-K-Kandidaten + Belegdokumente
+
+American Bankruptcy CSV --> Trainingsdatei --> Training --> Modellartefakt
+----
+
+== Paketgrenzen
+
+=== `tenk_analyzer.mda`
+
+* `reader.py`: strikte Datensatzvalidierung, Datumsparser, Textbereinigung und
+  streamende Inspektion;
+* `portable.py`: atomare, deterministische Gzip-Shards mit Manifest und
+  Wiederaufnahmeinformationen;
+* `text_features.py`: Merkmalsgruppen A--D, Struktur- und Themensignale;
+* `analysis.py`: Einzelfiling-Schema, Provenienz, Human- und JSON-Ausgabe;
+* `openai_responses.py`: optionaler, explizit aktivierter Provider-Rand.
+
+Der Einzelfilingpfad enthält keine relativen Merkmale E und keine
+Metadatenmerkmale F. Beide benötigen einen späteren korpusweiten, zeitlich sauberen
+Datenpfad.
+
+=== `tenk_analyzer.pd`
+
+* `dataset.py`: gepinnte Autoren-CSV, leakage-sichere Zielableitung und Zeitsplits;
+* `training_file.py`: ein deterministisches, selbstbeschreibendes
+  `jsonl.gz`-Trainingsasset;
+* `features.py`: 17 Rohfelder, 28 interpretierbare Merkmale, Winsorierung und
+  Standardisierung;
+* `model_math.py`: stabile Sigmoid-/Logit-Funktionen, logistische Regression,
+  Platt-Kalibrierung und Metriken;
+* `train.py`: kanonisches Training, Evaluation und Artefaktserialisierung;
+* `score.py`: strikte Anfrageprüfung, Modellhash-Gate, PD und Erklärbeiträge.
+
+=== `tenk_analyzer.sec`
+
+`default_events.py` extrahiert offline Item-1.03-, Item-2.04- und historische
+Item-3-Kandidaten aus einem festen SEC-Bulk-Snapshot. Kandidaten behalten ihren
+Reviewstatus. Ein Parserfund wird nicht automatisch zum positiven Default-Label.
+
+== Datenklassen
+
+[cols="1,2,3",options="header"]
+|===
+|Klasse |Pfad |Bedeutung
+
+|Katalog
+|`data/catalog/`
+|Kleine, versionierte Downloadadressen, Größen und Hashes
+
+|Rohdaten
+|`data/raw/`
+|Unveränderte externe Quellen; große Dateien bleiben aus Git ausgeschlossen
+
+|Referenzen
+|`data/reference/`
+|AAER-Datei und Loughran-McDonald-Wörterbuch mit eigener Provenienz
+
+|Abgeleitete Daten
+|`data/processed/`
+|Reproduzierbare 10-K-Shards sowie SEC-Ereignis- und Dokumentbundles
+
+|Trainingsdaten
+|`data/training/pd/`
+|Genau eine zielbezogene Datei für das Chapter-7/11-Modell
+
+|Release-Artefakte
+|`data/releases/`
+|Lokal geladene oder gebaute ZIPs und Prüfsummen; keine Trainingsquelle
+
+|Modelle
+|`models/pd/`
+|Versioniertes Modellartefakt und SHA-256-Sidecar
+|===
+
+== 10-K-Quellen und portable Darstellung
+
+Der Zenodo-Datensatz `10k-fraud-detection` enthält:
+
+[cols="2,1,2",options="header"]
+|===
+|Datei |Größe |Inhalt
+
+|`firm_years.json`
+|4.907.792.075 Bytes
+|84.203 Firm-Year-Datensätze
+
+|`firm_years_labels.json`
+|715.865.218 Bytes
+|10.764 gelabelte Firm-Year-Datensätze
+
+|`aaer_mark5.csv`
+|178.477 Bytes
+|AAER-Referenzlabels
+|===
+
+Die Konvertierung ändert nur die Transportdarstellung. JSON-Arrayobjekte werden in
+98 deterministische Gzip-JSONL-Shards überführt. Das Manifest speichert unter anderem
+Objektzahlen, Ein- und Ausgabebytes, Offsets, Hashes und die Quellidentität. Atomare
+`.part`-Dateien und Checkpoints schützen vor halbfertigen Ergebnissen.
+
+== SEC-Datenpfad
+
+Der feste SEC-Submissions-Snapshot wird einmal auf einem Rechner mit erlaubtem
+Internetzugang beschafft. Danach erfolgen Extraktion und Prüfung offline.
+
+[source,text]
+----
+sec_submissions_2026-08-07.zip
+  + portable A-Coverage
+       |
+       +--> sec_credit_event_candidates.csv
+       +--> sec_issuer_coverage.csv
+       +--> manifest.json + manifest.sha256
+       +--> optional gespiegelte Belegdokumente + Inhalts-Hashes
+----
+
+Der dokumentierte Snapshot enthält 1.779 Kandidaten für 810 Unternehmen. Die
+Kandidaten verteilen sich auf 336 Item-1.03-, 1.280 Item-2.04- und 163 historische
+Item-3-Hinweise. Diese Zählung beschreibt Parserkandidaten, keine bestätigten
+Zahlungsausfälle.
+
+== PD-Datenpfad
+
+[source,text]
+----
+gepinntes Autoren-CSV (optional für Audit)
+       |
+       +--> strikte Header-/Hash-/Populationsprüfung
+       +--> leakage-sicheres Folgejahr-Target
+       +--> fester Train/Calibration/Test-Split
+       +--> bankruptcy_pd_training_v1.jsonl.gz
+                |
+                +--> 28 Merkmale, train-only Vorverarbeitung
+                +--> logistische Regression
+                +--> Platt-Kalibrierung
+                +--> Modellartefakt + SHA-256
+----
+
+Die Trainingsdatei enthält zuerst ein Manifest und danach 78.682 Beobachtungen.
+Jede Beobachtung behält X1--X18, das abgeleitete Ziel und den festen Zeitsplit. Das
+Quellfeld `status_label` wird absichtlich nicht als Eingabefeld übernommen.
+
+== Determinismus und Integrität
+
+Das Projekt schützt zentrale Artefakte auf mehreren Ebenen:
+
+* strikte UTF-8- und JSON-Prüfung;
+* Ablehnung doppelter Schlüssel und nicht endlicher Zahlen;
+* feste Feldreihenfolgen und geschlossene Schemata;
+* sortierte, kanonische JSON-Serialisierung;
+* Gzip mit deterministischem `mtime`;
+* SHA-256 für Quellen, Shards, Trainingsdatei, Modell und erwartete Antworten;
+* atomare Veröffentlichung erst nach vollständiger Prüfung;
+* explizites Opt-in für nichtkanonische Daten und eigene Modelle.
+
+== Zielgrößen bleiben getrennt
+
+[cols="2,2,2",options="header"]
+|===
+|Quelle/Modul |Ziel oder Zweck |Darf nicht stillschweigend werden zu
+
+|AAER-/10-K-Daten
+|Enforcement-/Textforschung
+|Chapter-7/11- oder Payment-Default-Label
+
+|SEC-8-K-Kandidaten
+|Review-Warteschlange für mögliche Kreditereignisse
+|bestätigtem Default ohne menschliche Kuratierung
+
+|American Bankruptcy Dataset
+|Chapter-7/11 im Folgejahr
+|vollständiger bankfachlicher Payment Default
+
+|Loughran-McDonald-Wörterbuch
+|sprachliche Kategorien
+|Ereignislabel oder Wahrscheinlichkeit
+|===

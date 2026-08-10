@@ -1,0 +1,297 @@
+= Installation und Bedienung
+:lang: de
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+== Voraussetzungen
+
+* Python 3.10 oder neuer
+* keine externen Python-Pakete
+* für das normale Scoring und die Tests kein Internetzugang
+* ausreichend Speicherplatz nur dann, wenn die großen 10-K- oder SEC-Assets lokal
+  verarbeitet werden
+
+Das Repository muss nicht als Paket installiert werden. Alle Befehle laufen vom
+Projekt-Root über `analyzer.py` oder `python3 -m tenk_analyzer`.
+
+== Repository beziehen
+
+[source,bash]
+----
+git clone --branch agent/reorganize-project --single-branch \
+  https://github.com/TheoFrk/10k-analyzer.git
+cd 10k-analyzer
+python3 analyzer.py --help
+----
+
+Alternativ kann auf einem freigegebenen Rechner das GitHub-Repository als ZIP
+bezogen werden; vorher ist ebenfalls `agent/reorganize-project` auszuwählen. Bis PR
+#4 gesondert freigegeben und gemergt ist, darf `main` nicht als aktueller Stand
+vorausgesetzt werden. Große Daten liegen in versionierten Release-Assets und werden
+nicht durch den normalen Git-Clone übertragen.
+
+Für einen Banktransfer wird der SHA-256-Wert der tatsächlich heruntergeladenen
+Repository-ZIP auf dem Quellrechner erzeugt und auf dem Ziel erneut verglichen. Das
+Branch-ZIP ist ein aktueller Code-Transport, kein unveränderliches Release-Asset.
+Historische Daten-/PD-Archive werden nicht verändert; für diese Fassung wird kein
+neues Release-ZIP gebaut.
+
+== Zentrale Befehle
+
+[cols="2,3",options="header"]
+|===
+|Befehl |Zweck
+
+|`layout migrate-data`
+|Alte lokale Datenpfade zunächst planen und optional konfliktfrei umbenennen
+
+|`10k config`
+|Konfiguration, erwartete Pfade und Forschungsparameter anzeigen
+
+|`10k inspect`
+|Eine große 10-K-JSON-Datei streamend inspizieren
+
+|`10k portable`
+|Zenodo-JSON verlustfrei in deterministische `jsonl.gz`-Shards konvertieren oder
+ein vorhandenes Bundle vollständig prüfen
+
+|`10k analyze`
+|Ein einzelnes 10-K-MD&A deterministisch und optional mit LLM-Evidenz analysieren
+
+|`sec events`
+|SEC-8-K-Kandidaten extrahieren, Dokumente spiegeln und Bundles offline prüfen
+
+|`pd download`
+|Die exakt gepinnte Autoren-CSV für Audit oder Neuaufbau laden
+
+|`pd training-file`
+|Die konsolidierte Trainingsdatei bauen, prüfen oder zusammenfassen
+
+|`pd train`
+|Das kalibrierte Insolvenzmodell reproduzieren
+
+|`pd score`
+|Eine 12M-Chapter-7/11-Insolvenz-PD berechnen und erklären
+
+|`demo probability`
+|Die ältere, vollständig synthetische Schnittstellendemo ausführen
+|===
+
+Details liefert jeder Befehl selbst:
+
+[source,bash]
+----
+python3 analyzer.py pd score --help
+python3 analyzer.py pd train --help
+python3 analyzer.py 10k analyze --help
+python3 analyzer.py 10k portable --help
+python3 analyzer.py sec events --help
+----
+
+== Insolvenz-PD berechnen
+
+=== Reales Apple-Beispiel
+
+[source,bash]
+----
+python3 analyzer.py pd score \
+  examples/pd_model/apple_2024_request.json \
+  --human
+----
+
+Die erwartete PD beträgt rund `0,735 %`. Apple FY2024 ist eine reale
+SEC-Eingabe, liegt aber nach dem Testzeitraum 2015--2018. Die Ausgabe markiert den
+Fall deshalb als zeitlich außerhalb der Validierung.
+
+=== Fiktionale Erwartungswertfälle
+
+[source,bash]
+----
+python3 analyzer.py pd score examples/pd_model/fictional_resilient_request.json --human
+python3 analyzer.py pd score examples/pd_model/fictional_stressed_request.json --human
+python3 analyzer.py pd score examples/pd_model/fictional_severe_request.json --human
+----
+
+[cols="2,1,1",options="header"]
+|===
+|Fall |Erwartete PD |Relative historische Klasse
+
+|Resilient
+|0,588 %
+|niedrig
+
+|Stressed
+|0,967 %
+|hoch
+
+|Severe
+|3,479 %
+|sehr hoch
+|===
+
+Die Klassen sind Quantile der Kalibrierungspopulation und keine Rating- oder
+Entscheidungsgrenzen.
+
+== MD&A-Textanalyse ausführen
+
+Reales Apple-FY2024-MD&A vollständig offline:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/apple_2024_request.json \
+  --human
+----
+
+Fiktionaler Vergleichsfall:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  --human
+----
+
+Maschinenlesbare JSON-Ausgabe entsteht ohne `--human`:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  > out/mda-result.json
+----
+
+Das Loughran-McDonald-Wörterbuch kann ausdrücklich gesetzt werden:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze request.json \
+  --lm-dictionary data/reference/loughran_mcdonald/Loughran-McDonald_MasterDictionary_1993-2025.csv
+----
+
+Der optionale OpenAI-Zweitleser ist ausschließlich mit explizitem Opt-in aktiv:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  --send-text-to-openai \
+  --human
+----
+
+[WARNING]
+====
+Mit `--send-text-to-openai` verlassen die ausgewählten Textpassagen den Rechner.
+Die Dokumentidentität und ihre Provenienz-Hashes bleiben lokal. Ohne diesen Schalter
+liest der Befehl keinen API-Schlüssel und führt keinen Provideraufruf aus.
+====
+
+Der Onlinevertrag ist fest auf `gpt-5.6-luna` begrenzt. Der Schlüssel kommt aus der
+Prozessvariable `OPENAI_API_KEY`. Nur auf POSIX ist alternativ
+`~/.config/10k-analyzer/openai.env` außerhalb des Projekts zulässig. Ein absoluter
+Alternativpfad ist dort über `TENK_OPENAI_ENV_FILE` möglich; die Datei benötigt
+Rechte `0600`. Unter Windows ist ausschließlich die Sitzungsvariable vorgesehen.
+Projektlokale `.env`- und `.env.local`-Dateien werden nicht gelesen.
+
+Eine vollständige Live-JSON-Ausgabe kann anschließend ohne Netz erneut geprüft
+werden:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze request.json \
+  --send-text-to-openai > out/live-result.json
+python3 analyzer.py 10k analyze request.json \
+  --llm-response out/live-result.json --human
+----
+
+Beim Replay werden Dokumenthash und Zitate gegen den lokal rekonstruierten Text neu
+validiert.
+
+== Portables 10-K-Bundle erzeugen
+
+Beide Zenodo-Quellen:
+
+[source,bash]
+----
+python3 analyzer.py 10k portable convert \
+  --sources A B \
+  --firm-years data/raw/10k/zenodo-17121948/firm_years.json \
+  --firm-years-labels data/raw/10k/zenodo-17121948/firm_years_labels.json \
+  --output-dir data/processed/10k/portable_full \
+  --verify-after
+----
+
+Nur die große Haupt-JSON:
+
+[source,bash]
+----
+python3 analyzer.py 10k portable convert \
+  --json-only \
+  --firm-years data/raw/10k/zenodo-17121948/firm_years.json \
+  --output-dir data/processed/10k/portable_a_only \
+  --verify-after
+----
+
+Die Konvertierung arbeitet streamend. `--resume` setzt einen kontrolliert
+abgebrochenen Lauf fort, ohne bereits bestätigte Shards neu zu schreiben.
+
+== Modell reproduzieren
+
+[source,bash]
+----
+python3 analyzer.py pd training-file verify \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+
+python3 analyzer.py pd training-file summary \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+
+python3 analyzer.py pd train \
+  --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
+  --output reproduced_model.json
+
+shasum -a 256 reproduced_model.json
+----
+
+Der erwartete Modellhash lautet:
+
+[source,text]
+----
+c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895
+----
+
+== Windows und Bankrechner
+
+Die zentralen Aufrufe funktionieren unter PowerShell mit `py -3`:
+
+[source,powershell]
+----
+py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human
+py -3 -m unittest discover -s .\tests -v
+----
+
+Vor dem Entpacken eines Release-ZIPs werden ZIP und `.sha256`-Sidecar verglichen:
+
+[source,powershell]
+----
+Get-FileHash .\bankruptcy_pd_offline_v1.1.0.zip -Algorithm SHA256
+Get-Content .\bankruptcy_pd_offline_v1.1.0.zip.sha256
+----
+
+Die Hexwerte müssen exakt übereinstimmen. Auf dem Bankrechner sind ausschließlich
+freigegebene Transferkanäle zu verwenden. Private Cloud, private E-Mail oder eine
+Umgehung von DLP-Regeln sind keine zulässigen Transferwege.
+
+== Aktueller Checkout und historische Archive
+
+Die Releases `data-2026-08-07`, `pd-model-v1.0.0` und `pd-model-v1.1.0` sind
+unveränderliche Snapshots. Ihre internen Root-Skripte und flachen Datenpfade bleiben
+für genau diese Archive gültig. Diese AsciiDoc-Dokumentation beschreibt dagegen das
+aktuelle Layout mit `analyzer.py`, `tenk_analyzer/`, `data/training/pd/` und
+`models/pd/`.

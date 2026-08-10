@@ -1,0 +1,25 @@
+{
+  "topics": [
+    {
+      "category": "refinancing_maturity",
+      "direction": "risk",
+      "time_horizon": "near_term",
+      "passage_id": "P006",
+      "evidence_quote": "have not been committed"
+    },
+    {
+      "category": "debt_covenant",
+      "direction": "risk",
+      "time_horizon": "near_term",
+      "passage_id": "P008",
+      "evidence_quote": "The waiver expires in six months and does not cover the next annual covenant test."
+    },
+    {
+      "category": "liquidity",
+      "direction": "risk",
+      "time_horizon": "near_term",
+      "passage_id": "P012",
+      "evidence_quote": "the company may be unable to fund planned operations for the next twelve months"
+    }
+  ]
+}

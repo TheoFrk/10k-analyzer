@@ -1,0 +1,252 @@
+= Tests und Validierung
+:lang: de
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+== Grundprinzip
+
+Die Tests prüfen nicht nur, ob Funktionen ohne Fehler laufen. Sie pinnen fachliche
+Erwartungswerte, Dateibytes, Hashes, zeitliche Trennung, Manipulationsgrenzen,
+Interpretationshinweise und kontrollierte Fehlerfälle.
+
+Die Suite verwendet `unittest` aus der Python-Standardbibliothek. Provideraufrufe
+werden im regulären Testlauf gemockt; ein Live-API-Test ist kein Bestandteil der
+reproduzierbaren Offline-Suite.
+
+== Vollständiger Testlauf
+
+Vom Repository-Root:
+
+[source,bash]
+----
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+----
+
+Die aktuelle Suite umfasst mindestens 268 Tests. Im vollständigen lokalen
+Datenbestand wird nur der bewusst separat zu aktivierende 1,3-GB-Vollhash-Test
+übersprungen. Ohne große Assets werden weitere datenabhängige Tests sichtbar
+übersprungen und nicht als bestanden ausgegeben. Die endgültige Test- und Skip-Zahl
+wird beim Release-Push mit der verwendeten Asset-Ausstattung protokolliert.
+
+== Gezielte Testläufe
+
+[source,bash]
+----
+python3 -m unittest discover -s tests/pd -v
+python3 -m unittest discover -s tests/mda -v
+python3 -m unittest discover -s tests/sec -v
+python3 -m unittest discover -s tests/demo -v
+----
+
+Für einen schnellen Syntaxcheck aller Python-Dateien:
+
+[source,bash]
+----
+PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q analyzer.py tenk_analyzer tests
+----
+
+== Testschichten
+
+[cols="2,3,3",options="header"]
+|===
+|Schicht |Beispiele |Ziel
+
+|reine Mathematik
+|Sigmoid, Logit, lineare Gleichungslöser, Optimierer, Platt-Funktion, AUC, AP,
+Brier, LogLoss
+|Formeln und numerische Stabilität unabhängig von Dateien prüfen
+
+|Feature-Tests
+|Ratios, fehlende Werte, Nenner, Winsorierung, Standardisierung, Beiträge
+|exakte Merkmalssemantik und endliche Zahlen sichern
+
+|Schema-/Sicherheitstests
+|doppelte JSON-Schlüssel, unbekannte Felder, `NaN`, Steuerzeichen, falsche URLs
+|mehrdeutige oder manipulative Eingaben kontrolliert ablehnen
+
+|Snapshot-Tests
+|Apple und drei Fiktionsfälle jeweils für PD und MD&A
+|kanonische Werte und Antwort-Hashes gegen Regression schützen
+
+|Artefaktintegrität
+|Modellhash, Trainingsdateihash, Gzip-Header, Shardhashes
+|Byteveränderungen und Teil-/Trailing-Daten erkennen
+
+|Reproduktion
+|Training aus Einzelasset und Autoren-CSV
+|identische Modellbytes und Metriken erzeugen
+
+|CLI-/Human-Output
+|Exitcodes, Dispatcher, Warnhinweise und verständliche Ausgabe
+|Nutzungsschnittstelle und Grenzen pinnen
+|===
+
+== PD-Tests im Detail
+
+=== Daten und Leakage
+
+`tests/pd/test_dataset.py` prüft:
+
+* das positive Target liegt nur im letzten Jahr eines später insolventen
+  Unternehmens;
+* Quellreihenfolge ändert die Zielableitung nicht;
+* Splitgrenzen 1999--2011, 2012--2014 und 2015--2018 sind exakt;
+* Header, Statuswerte, Jahre, numerische Felder und Firmenidentitäten sind strikt;
+* kanonischer Hash, Population und Ereigniszahlen stimmen.
+
+=== Merkmale
+
+`tests/pd/test_features.py` prüft:
+
+* feste Reihenfolge und exakte Werte aller 28 Merkmale;
+* X8 hat keinen Einfluss;
+* jedes andere Rohfeld beeinflusst mindestens ein Merkmal;
+* fehlende, nicht endliche und extreme Werte bleiben endlich und sichtbar;
+* Quantile und Standardisierung stammen nur aus Trainingsdaten;
+* Artefakte roundtrippen deterministisch;
+* Log-Odds-Beiträge entsprechen exakt `Merkmal * Koeffizient`.
+
+=== Modellmathematik
+
+`tests/pd/test_model_math.py` pinnt:
+
+* stabile Sigmoid-/Logit-Grenzen;
+* bekannte lineare Gleichungssysteme;
+* deterministische L2-logistische Fits;
+* stärkere L2-Strafe verkleinert Koeffizienten;
+* Platt-Kalibrierung und ihre dokumentierte Formel;
+* ROC-AUC, gruppierte Average Precision, Precision@k, Brier, LogLoss,
+  Kalibrierungsbins und Wilson-Intervalle.
+
+=== Training und Modellartefakt
+
+`tests/pd/test_train.py` prüft:
+
+* genau eine Trainingsquelle ist zulässig;
+* nichtkanonische Daten werden unmissverständlich markiert;
+* kanonische Daten erzeugen byteidentisch das Release-Modell;
+* Testmetriken entsprechen den gepinnten Werten;
+* Metadaten beweisen train-only Vorverarbeitung und unangetasteten Test;
+* JSON und SHA-256-Sidecars sind deterministisch.
+
+=== Scoring
+
+`tests/pd/test_score.py` prüft:
+
+* Apple und alle Fiktionsfälle gegen feste PDs, Bänder und Response-Hashes;
+* Apple wird als zeitlich out of domain markiert;
+* die breitere Payment-Default-PD bleibt `null`;
+* keine Ausgabe ist für Kreditentscheidungen freigegeben;
+* Beiträge reproduzieren den linearen Score;
+* CIK-, Datums-, SEC-URL-, Einheiten- und Provenienzregeln;
+* manipulierte Modellbytes und Modellfelder werden abgelehnt;
+* eigene Modelle benötigen explizites Opt-in.
+
+== MD&A-Tests im Detail
+
+`tests/mda/test_text_features.py` prüft exakte Zählungen für Reinigung und Gruppen
+A--D, SEC-typische Satzzeichen, genau eine Dokumenttokenisierung, verschachtelte
+lange Sätze, signalzentrierte Fenster, exakte Passage-Offsets, Cache-Invalidierung
+nach einem Wörterbuchtausch, leere Nenner und Wörterbuchschemafehler.
+
+`tests/mda/test_analysis.py` pinnt das reale Apple-MD&A und drei fiktionale
+Textprofile, prüft die Trennung
+von Textsignalen und Wahrscheinlichkeitsnamensräumen, die formalen Filingfilter,
+exakte Offline-Zitate und die Garantie, dass der Standardaufruf kein Netzwerk nutzt.
+
+`tests/mda/test_openai_responses.py` verwendet einen lokalen Fake-Transport. Geprüft
+werden fester Endpoint, blockierte Redirects, `store: false`, deaktivierte
+Trunkierung, fehlende Tools, Prompt-/Dokumenttrennung, exakte Zitatbindung,
+doppelte oder nicht endliche Provider-JSONs, fehlerhafte Response-Container,
+das geschlossene Evidence-only-Schema ohne Modellfreitext, lokale deutsche
+Erklärungsvorlagen, Unicode-Steuerzeichen, private Schlüsseldateirechte, die feste
+Luna-Modellkennung und bereinigte HTTP-Fehler.
+
+`tests/mda/test_cli_layout.py` prüft zentrale Pfade, Dispatcher und konfliktfreie,
+idempotente Datenmigration.
+
+== SEC- und Portable-Tests
+
+`tests/sec/test_default_events.py` prüft unter anderem:
+
+* exakte Item-Erkennung und den historischen 2004-Cutover;
+* keine Substring-Verwechslung von Itemnummern;
+* feste Kandidatenzahlen und Reviewstatus;
+* Schutz vor ZIP-Path-Traversal;
+* deterministische synthetische Extraktion;
+* Bundle-Manifeste, Größen und Hashes;
+* Inhalts-Hashes der gespiegelten Belegdokumente;
+* Manifeste und optional alle 98 portablen Shards.
+
+Der große Inhaltslauf ist bewusst separat:
+
+[source,bash]
+----
+FULL_DATA_TESTS=1 PYTHONDONTWRITEBYTECODE=1 \
+python3 -m unittest tests.sec.test_default_events.PortableBundleExpectedValueTests -v
+----
+
+Er liest ungefähr 1,3 GB. `10k portable verify` führt denselben inhaltlichen Zweck
+für das Bundle aus; beide nacheinander wären meist unnötige Doppelarbeit.
+
+== Trainingsdatei prüfen
+
+[source,bash]
+----
+python3 analyzer.py pd training-file verify \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+python3 analyzer.py pd training-file summary \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+----
+
+Der Verifier prüft unter anderem Manifest, kanonisches JSON, Recordanzahl,
+Reihenfolge, Target-/Splitlogik, numerische Typen, interne Hashes, Gzip-Header,
+Trunkierung und nachgestellte Daten.
+
+== Modell bytegenau reproduzieren
+
+[source,bash]
+----
+python3 analyzer.py pd train \
+  --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
+  --output reproduced_model.json
+shasum -a 256 reproduced_model.json
+----
+
+Erwartung:
+
+[source,text]
+----
+c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895  reproduced_model.json
+----
+
+== Feste fachliche Erwartungswerte
+
+[cols="2,1,1",options="header"]
+|===
+|PD-Fall |PD |Band
+
+|Apple FY2024 |0,7349028213 % |erhöht
+|Fictional Resilient |0,5884603625 % |niedrig
+|Fictional Stressed |0,9665882695 % |hoch
+|Fictional Severe |3,4790500754 % |sehr hoch
+|===
+
+Die vollständigen Maschinenwerte und kanonischen Response-Hashes stehen in
+`examples/pd_model/expected_results.json`. MD&A-Erwartungen stehen getrennt in
+`examples/mda_analysis/expected_results.json` und dürfen nicht als reale
+Risikoschwellen gelesen werden.
+
+== Was ein grüner Testlauf nicht beweist
+
+* Er beweist keine heutige Kalibrierung nach 2018.
+* Er erweitert Chapter 7/11 nicht zu einer bankfachlichen Defaultdefinition.
+* Er bestätigt SEC-Kandidaten nicht fachlich.
+* Er beweist nicht, dass ein LLM semantisch immer richtig liegt.
+* Er ersetzt keine unabhängige Modellvalidierung, Datenqualitätsprüfung oder
+  Governance-Freigabe.

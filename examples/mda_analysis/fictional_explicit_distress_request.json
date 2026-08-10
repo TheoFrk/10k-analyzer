@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "request_id": "fictional-explicit-distress-fy2018",
+  "is_fictional": true,
+  "filing": {
+    "cik": 9000000003,
+    "name": "FICTIONAL DISTRESS MANUFACTURING",
+    "city": "DETROIT",
+    "state": "MI",
+    "incorp_state": "DE",
+    "sic": "3714",
+    "filing_type": "10-K",
+    "fye": "31-12",
+    "filing_date": "15-04-2019",
+    "reporting_date": "31-12-2018",
+    "url": "",
+    "mda": "The company experienced a severe decline in demand during the year. Revenue decreased as customers cancelled orders and reduced production schedules. Gross margin became negative because fixed factory costs could not be absorbed. The company recorded an impairment charge for equipment and inventory. Operating activities used cash in every quarter. At year end, current liabilities exceeded current assets and the company had no remaining availability under its revolving credit facility. The company failed the leverage covenant and received a short waiver from its lender. That waiver expires before the next scheduled interest payment. The lender may accelerate all amounts if a replacement agreement is not completed. Management has begun refinancing discussions, but no lender has committed funds and the proposed terms would require additional collateral. Several debt maturities occur during the next twelve months. The company has delayed payments to selected suppliers and negotiated shorter production schedules. One major supplier now requires cash before delivery. These restrictions have interrupted manufacturing and may reduce future revenue. Management also initiated a restructuring program that includes facility closures and employee reductions. Expected savings depend on completing the closures on schedule. The financial statements were prepared on a going concern basis; however, recurring losses, negative operating cash flow, covenant default, and unavailable borrowing create substantial doubt about the company’s ability to continue as a going concern. Management’s plans include asset sales, new equity, refinancing, and further cost reductions. None of those plans was completed at the filing date. If sufficient liquidity is not obtained promptly, the company may seek protection under applicable bankruptcy laws. This entirely fictional passage is an extreme test case and is not evidence about any real borrower."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "request_id": "fictional-clear-fy2018",
+  "is_fictional": true,
+  "filing": {
+    "cik": 9000000001,
+    "name": "FICTIONAL CLEAR INDUSTRIES",
+    "city": "CLEVELAND",
+    "state": "OH",
+    "incorp_state": "OH",
+    "sic": "3569",
+    "filing_type": "10-K",
+    "fye": "31-12",
+    "filing_date": "25-02-2019",
+    "reporting_date": "31-12-2018",
+    "url": "",
+    "mda": "Management reviews operating results using revenue, order volume, gross margin, operating expenses, and cash generated from operations. Revenue increased because unit shipments rose in each quarter and average selling prices remained stable. Gross margin also improved after the company completed a planned factory upgrade. The upgrade reduced energy use and shortened production time. We funded routine investment from operating cash flow and ended the year with cash resources above the amount used in the annual budget. Accounts receivable developed in line with sales, and collection periods remained within normal contractual terms. Inventory increased modestly to support confirmed customer orders scheduled for the next fiscal year. The company has no borrowing under its revolving credit facility and complied with every covenant during the year. Available capacity under that facility was unchanged at the reporting date. Management expects ordinary maintenance spending and planned hiring to be funded from existing cash resources. Customer demand is diversified across industrial, medical, and service applications. No single customer represented more than eight percent of annual revenue. The company uses several qualified suppliers for each material component and reviews supplier performance each quarter. Operating expenses increased primarily because the company hired additional engineers and expanded product testing. These investments were included in the approved annual plan. Management compares actual results with that plan every month and investigates material differences. Based on current orders, existing cash, and unused committed borrowing capacity, management believes that available resources are sufficient for planned operations during the next twelve months. This fictional passage is intended only to test deterministic text measurements and does not describe a real company."
+  }
+}

@@ -3,6 +3,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Lokale Zugangsdaten und provider-spezifische Testkonfiguration.
+.env.local
+.env
+
 # Große Dateien in der strukturierten Datenablage. Referenzdaten, SEC-Manifeste,
 # Prüfsummen und der Asset-Katalog bleiben dagegen bewusst versioniert.
 /data/raw/10k/zenodo-17121948/*.json

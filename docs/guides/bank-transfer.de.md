@@ -7,6 +7,72 @@
 > Ein aktueller Repository-Checkout verwendet den zentralen Einstieg
 > `analyzer.py` sowie `data/raw`, `data/processed` und `data/training`.
 
+## Empfohlener Weg für den aktuellen Code
+
+Die neuen MD&A-Funktionen, die reale Apple-FY2024-Anfrage und die drei fiktionalen
+Fälle stehen im aktuellen Repository und nicht in den unveränderlichen alten
+Release-ZIPs. Auf einem für GitHub freigegebenen Rechner:
+
+1. Den Branch
+   [`agent/reorganize-project`](https://github.com/TheoFrk/10k-analyzer/tree/agent/reorganize-project)
+   öffnen und **Code → Download ZIP** wählen
+   oder genau diesen Branch klonen. Bis PR #4 gesondert freigegeben und gemergt ist,
+   darf nicht stillschweigend `main` verwendet werden.
+2. Die heruntergeladene Datei der Einfachheit halber in
+   `10k-analyzer-current.zip` umbenennen.
+3. Für die tatsächlich heruntergeladene ZIP lokal einen SHA-256-Wert erzeugen.
+4. Repository-ZIP und selbst erzeugten Hash über einen bankseitig freigegebenen
+   Kanal gemeinsam übertragen.
+5. Den Hash auf dem Bankrechner vor dem Entpacken erneut berechnen und vergleichen.
+
+macOS/Linux auf dem Quellrechner nach dem oben beschriebenen Umbenennen:
+
+```bash
+shasum -a 256 10k-analyzer-current.zip > 10k-analyzer-current.zip.sha256
+```
+
+Windows/PowerShell auf dem Quellrechner erzeugt den Sidecar:
+
+```powershell
+(Get-FileHash .\10k-analyzer-current.zip -Algorithm SHA256).Hash | Set-Content .\10k-analyzer-current.zip.sha256 -Encoding ascii
+```
+
+Auf dem Zielrechner werden beide Werte angezeigt:
+
+```powershell
+(Get-FileHash .\10k-analyzer-current.zip -Algorithm SHA256).Hash
+Get-Content .\10k-analyzer-current.zip.sha256
+```
+
+Der vom Quellrechner notierte Hexwert und der neu berechnete Zielwert müssen exakt
+übereinstimmen. Ein Branch-ZIP ist ein aktueller Code-Transport und kein
+unveränderliches Release-Asset; deshalb wird der Hash erst nach dem Download erzeugt.
+Für diese Dokumentationsfassung wird bewusst kein neues Release-ZIP gebaut und
+keines der alten Archive verändert.
+
+Danach unter PowerShell:
+
+```powershell
+Expand-Archive .\10k-analyzer-current.zip .\10k-analyzer-current
+Set-Location (Get-ChildItem .\10k-analyzer-current -Directory | Select-Object -First 1).FullName
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human
+py -3 -m unittest discover -s .\tests\mda -v
+```
+
+Diese Befehle laufen ohne EDGAR, OpenAI-Verbindung oder API-Schlüssel. Der optionale
+Online-Zweitleser ist für den Bankrechner nur nach separater Netz-, Daten- und
+Providerfreigabe vorgesehen. Ein Schlüssel darf nie in der Repository-ZIP liegen.
+Unter Windows wird er dann ausschließlich als temporäre Sitzungsvariable gesetzt
+und anschließend mit `Remove-Item Env:OPENAI_API_KEY` entfernt; eine lokale
+Secret-Datei im Projekt ist nicht vorgesehen.
+
+Große Daten sind nicht Bestandteil des Repository-ZIPs. Falls benötigt, werden die
+unten beschriebenen unveränderten Release-Assets zusätzlich übertragen und nach
+ihren veröffentlichten Sidecars geprüft. So muss die rund 5-GB-Zenodo-Rohdatei nicht
+erneut auf den Bankrechner; für neue Konvertierungen genügt auch die bereits lokal
+vorhandene Quelle und der weiter unten dokumentierte `--json-only`-Pfad.
+
 ## Welches Paket?
 
 `bankruptcy_pd_offline_v1.1.0.zip` ist das kleine Komplettpaket für das kalibrierte
@@ -99,6 +165,20 @@ Set-Location .\10k_mda_project
 ## Offline-Prüfungen
 
 ### Aktuelles Repositorylayout
+
+MD&A-Textanalyse und ihre realen/fiktionalen Erwartungswerte:
+
+```powershell
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_clear_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_explicit_distress_request.json --human
+py -3 -m unittest discover -s .\tests\mda -v
+```
+
+Die Ausgabe sind deskriptive Textsignale, keine Fraud-, Insolvenz- oder
+Zahlungsausfallwahrscheinlichkeit. Die formalen Filter bedeuten ausschließlich
+Mindestlänge und „kein Amendment“.
 
 PD-Modell und feste Apple-/Fiktionswerte:
 

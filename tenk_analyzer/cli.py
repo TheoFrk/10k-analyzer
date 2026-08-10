@@ -12,7 +12,7 @@ Command = Callable[[list[str] | None], int]
 def _routes() -> dict[tuple[str, str], tuple[Command, str]]:
     from . import layout
     from .demo import probability
-    from .mda import config, portable, reader
+    from .mda import analysis, config, portable, reader
     from .pd import download_data, score, train, training_file
     from .sec import default_events
 
@@ -23,6 +23,10 @@ def _routes() -> dict[tuple[str, str], tuple[Command, str]]:
         ),
         ("10k", "config"): (config.main, "Pfade prüfen und Pipeline-Konfiguration anzeigen"),
         ("10k", "inspect"): (reader.main, "eine Roh-JSON-Datei streamend inspizieren"),
+        ("10k", "analyze"): (
+            analysis.main,
+            "ein MD&A deterministisch und optional mit LLM-Evidenz analysieren",
+        ),
         ("10k", "portable"): (
             portable.main,
             "portable 10-K-Daten konvertieren oder prüfen",

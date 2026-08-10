@@ -13,3 +13,4 @@ data/**/*.csv binary
 *.gz binary
 *.zip binary
 *.sqlite3 binary
+*.pdf binary

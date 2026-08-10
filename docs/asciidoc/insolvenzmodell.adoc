@@ -1,0 +1,422 @@
+= Kalibriertes Chapter-7/11-Insolvenzmodell
+:lang: de
+:toc: left
+:toclevels: 4
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+:stem: latexmath
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+== Kurzantwort: Welche Art ML-Modell wird verwendet?
+
+Das Projekt verwendet eine *ungewichtete, L2-regularisierte logistische
+Regression* mit einer nachgeschalteten *Platt-Sigmoid-Kalibrierung*.
+
+Es ist ausdrücklich:
+
+* kein Random Forest;
+* kein Gradient-Boosting-Modell;
+* kein neuronales Netz;
+* kein Sprachmodell;
+* keine regelbasierte Punktetabelle.
+
+Die logistische Regression berechnet zunächst aus 28 standardisierten,
+interpretierbaren Finanzmerkmalen einen linearen Log-Odds-Score. Eine zweite
+logistische Funktion, die Platt-Kalibrierung, übersetzt diesen Score in die
+veröffentlichte 12M-Insolvenz-PD.
+
+== Warum dieses Modell statt Random Forest?
+
+[cols="2,3,3",options="header"]
+|===
+|Kriterium |Logistische Regression im Projekt |Random Forest als Alternative
+
+|Erklärbarkeit
+|Jeder Beitrag ist `standardisiertes Merkmal * Koeffizient`; Vorzeichen und
+Größe sind direkt prüfbar
+|Vorhersage verteilt sich auf viele Bäume; globale und lokale Erklärungen sind
+zusätzliche Näherungen
+
+|Reproduzierbarkeit
+|kleines, deterministisch serialisierbares Artefakt und vollständig
+Standardbibliothek-only
+|größeres Artefakt, zusätzliche Implementierungs- und Seed-Details
+
+|Rare-Event-Kalibrierung
+|separate Platt-Stufe und explizite Kalibrierungsmetriken
+|kann gut ranken, liefert aber ohne zusätzliche Kalibrierung nicht automatisch
+verlässliche Wahrscheinlichkeiten
+
+|Nichtlinearität
+|nur über die vorab definierten Ratios, Logarithmen und Kappungen
+|kann Interaktionen und nichtlineare Schwellen direkt lernen
+
+|Governance
+|einfache Validierung von Schema, Koeffizienten und Einzelbeiträgen
+|höhere Modellkomplexität und schwerere fachliche Prüfung
+|===
+
+Die Wahl bedeutet nicht, dass logistische Regression grundsätzlich genauer als
+Random Forest ist. Sie priorisiert hier Nachvollziehbarkeit, kleine Offline-
+Artefakte und eine kontrollierbare Wahrscheinlichkeitskalibrierung. Ein Vergleich
+mit Baumverfahren wäre ein eigenes Modellselektionsprojekt und müsste ausschließlich
+auf Trainings-/Validierungsdaten erfolgen, ohne den unangetasteten Test für Auswahl
+zu verwenden.
+
+== Modellidentität und Ziel
+
+[cols="2,3",options="header"]
+|===
+|Feld |Wert
+
+|Modell-ID
+|`american-listed-bankruptcy-pd12m-v1`
+
+|Modellversion
+|`1.0.0`
+
+|Modellart
+|ungewichtete L2-logistische Regression plus Platt-Kalibrierung
+
+|Population
+|historische börsennotierte US-Unternehmen
+
+|Ziel
+|gerichtliche Chapter-7- oder Chapter-11-Insolvenz im Folgejahr
+
+|Horizont
+|Folgejahr nach der Firm-Year-Beobachtung; 12-Monats-Näherung, nicht taggenau
+
+|Automatische Kreditentscheidung
+|nicht zulässig
+
+|Breitere Payment-Default-PD
+|nicht abgedeckt
+|===
+
+== Datenbasis
+
+Quelle ist der anonymisierte American Bankruptcy Dataset von Lombardo et al. Der
+verwendete Snapshot ist bytegenau gepinnt:
+
+* Git-Commit `6317c5a9a9acfb9bbd34efb111ca6fb9711c1e96`;
+* 13.196.887 Bytes;
+* SHA-256 `1aff805af8d2f4368ffcd876814a4589e09905a9cbac289a7b780ed0f7a2478a`;
+* CC BY 4.0;
+* 78.682 Firm-Year-Zeilen;
+* 8.971 tatsächlich vorhandene anonymisierte Unternehmen;
+* 609 später insolvente Unternehmen.
+
+Die Autorenbeschreibung nennt 8.262 Unternehmen. Das Projekt korrigiert diesen
+Widerspruch nicht still, sondern pinnt die tatsächlich geladene Datei und prüft die
+Population.
+
+== Leakage-sichere Zielableitung
+
+Das Quellfeld `status_label=failed` steht auf allen historischen Zeilen eines
+Unternehmens, das irgendwann später insolvent wurde. Würde dieses Feld direkt als
+Jahresziel oder Merkmal verwendet, enthielte es Zukunftsinformation.
+
+Das Projekt setzt deshalb nur die letzte vorhandene Firm-Year-Zeile eines
+`failed`-Unternehmens auf `target = 1`. Frühere Jahre erhalten `0`. Das implizite
+Ereignisjahr ist `fiscal_year + 1`. `status_label` wird nicht in die konsolidierte
+Trainingsdatei übernommen.
+
+== Zeitliche Trennung
+
+[cols="2,1,1,1,1",options="header"]
+|===
+|Split |Jahre |Zeilen |Ereignisse |Rate
+
+|Training
+|1999--2011
+|55.927
+|403
+|0,721 %
+
+|Platt-Kalibrierung
+|2012--2014
+|10.473
+|87
+|0,831 %
+
+|unangetasteter Test
+|2015--2018
+|12.282
+|119
+|0,969 %
+|===
+
+Winsor-Grenzen, Mittelwerte, Standardabweichungen und Klassifikator werden nur aus
+dem Training geschätzt. Die Kalibrierungsjahre fitten ausschließlich die
+Platt-Funktion. Der Test beeinflusst weder Merkmale, Regularisierung,
+Koeffizienten, Kalibrierung noch relative Risikobänder.
+
+== Rohfelder
+
+Alle Beträge müssen in USD Millionen vorliegen. X8 ist Marktkapitalisierung und wird
+bewusst nicht verwendet.
+
+[cols="1,2,1,2",options="header"]
+|===
+|Feld |Bedeutung |Feld |Bedeutung
+
+|X1 |Kurzfristiges Vermögen |X10 |Bilanzsumme
+|X2 |Herstellungskosten |X11 |Langfristige Schulden
+|X3 |Abschreibungen und Amortisation |X12 |EBIT
+|X4 |EBITDA |X13 |Bruttoergebnis
+|X5 |Vorräte |X14 |Kurzfristige Verbindlichkeiten
+|X6 |Jahresüberschuss |X15 |Gewinnrücklagen
+|X7 |Forderungen |X16 |Gesamtumsatz
+|X8 |Marktwert, optional und ungenutzt |X17 |Gesamtverbindlichkeiten
+|X9 |Nettoverkaufserlöse |X18 |Betriebsaufwendungen
+|===
+
+== Die 28 Modellmerkmale
+
+[cols="2,2,3",options="header"]
+|===
+|Merkmal |Formel |Interpretation
+
+|`log_total_assets` |`log(1 + X10)` |Unternehmensgröße nach Vermögen
+|`log_total_revenue` |`log(1 + X16)` |Unternehmensgröße nach Umsatz
+|`current_ratio` |`X1 / X14` |Liquiditätsgrad
+|`working_capital_to_assets` |`(X1 - X14) / X10` |Nettoumlaufvermögen relativ zur Bilanz
+|`current_assets_to_assets` |`X1 / X10` |Anteil kurzfristiger Vermögenswerte
+|`current_liabilities_to_assets` |`X14 / X10` |kurzfristiger Verpflichtungsdruck
+|`liabilities_to_assets` |`X17 / X10` |Gesamtverschuldungsquote
+|`long_term_debt_to_assets` |`X11 / X10` |langfristige Schuldenquote
+|`retained_earnings_to_assets` |`X15 / X10` |kumulierte Innenfinanzierung
+|`ebit_to_assets` |`X12 / X10` |operative Gesamtkapitalrendite
+|`ebitda_to_assets` |`X4 / X10` |EBITDA relativ zur Bilanz
+|`net_income_to_assets` |`X6 / X10` |Nettorendite auf Vermögen
+|`revenue_to_assets` |`X16 / X10` |Kapitalumschlag
+|`net_sales_to_assets` |`X9 / X10` |Nettoverkaufsumschlag
+|`gross_margin` |`X13 / X16` |Bruttomarge
+|`ebit_margin` |`X12 / X16` |EBIT-Marge
+|`ebitda_margin` |`X4 / X16` |EBITDA-Marge
+|`net_margin` |`X6 / X16` |Nettomarge
+|`cogs_to_revenue` |`X2 / X16` |Herstellungskostenquote
+|`operating_expenses_to_revenue` |`X18 / X16` |Betriebsaufwandsquote
+|`depreciation_to_revenue` |`X3 / X16` |Abschreibungsquote
+|`inventory_to_revenue` |`X5 / X16` |Vorratsbindung
+|`receivables_to_revenue` |`X7 / X16` |Forderungsbindung
+|`net_sales_to_revenue` |`X9 / X16` |Nettoverkauf relativ zum Gesamtumsatz
+|`inventory_to_cogs` |`X5 / X2` |Vorräte relativ zu Herstellungskosten
+|`receivables_to_net_sales` |`X7 / X9` |Forderungen relativ zu Nettoverkauf
+|`missing_input_fraction` |`missing(X1..X18 ohne X8) / 17` |Anteil fehlender Modellrohfelder
+|`invalid_denominator_fraction` |`invalid(X2,X9,X10,X14,X16) / 5` |Anteil unbrauchbarer Nenner
+|===
+
+Fehlende oder nicht endliche Werte propagieren niemals als `NaN` oder unendlich.
+Nicht berechenbare Ratios erhalten einen neutralen Rohwert von Null; die letzten
+beiden Datenqualitätsmerkmale machen diese Einschränkung sichtbar.
+
+== Vorverarbeitung
+
+=== Winsorierung
+
+Für jedes Merkmal werden im Training das 1-%- und 99-%-Quantil bestimmt. Werte
+außerhalb dieses Bereichs werden auf die jeweilige Grenze gekappt. Das begrenzt den
+Einfluss extremer Ratios. Die Scoring-Ausgabe nennt gekappte Merkmale ausdrücklich.
+
+=== Standardisierung
+
+Nach der Kappung wird jedes Merkmal mit ausschließlich im Training geschätzten
+Parametern standardisiert:
+
+[stem]
+++++
+z_j = \frac{clip(x_j, q_{0.01,j}, q_{0.99,j}) - \mu_j}{\sigma_j}
+++++
+
+Konstante Merkmale erhalten aus numerischen Gründen eine Skala von `1`.
+
+== Klassifikator
+
+Der lineare Score der logistischen Regression lautet:
+
+[stem]
+++++
+s = \beta_0 + \sum_{j=1}^{28} \beta_j z_j
+++++
+
+Die Koeffizienten werden mit einer festen L2-Strafe von `0,01` geschätzt. Der
+Intercept wird nicht regularisiert. Es gibt weder Oversampling noch
+Klassengewichte; die natürliche seltene Ereignisrate bleibt erhalten.
+
+Eine unkalibrierte Wahrscheinlichkeit wäre:
+
+[stem]
+++++
+p_{raw} = \frac{1}{1 + e^{-s}}
+++++
+
+Diese Größe ist nicht die endgültig ausgegebene PD.
+
+== Platt-Kalibrierung
+
+Auf den Jahren 2012--2014 wird eine zweite logistische Funktion fitten:
+
+[stem]
+++++
+p_{12m} = \frac{1}{1 + e^{-(a s + b)}}
+++++
+
+Im veröffentlichten Artefakt gilt:
+
+* Steigung `a = 0,9711705524533708`;
+* Intercept `b = -0,05263803953678806`;
+* Kalibrierungs-L2-Strafe `0,000001`.
+
+Die Platt-Stufe verändert vor allem die Wahrscheinlichkeitskalibrierung, nicht die
+Rangfolge des linearen Scores.
+
+== Relative historische Risikobänder
+
+Die Bänder stammen aus Quantilen der Kalibrierungspopulation 2012--2014:
+
+[cols="2,2",options="header"]
+|===
+|Band |PD-Grenze
+
+|sehr niedrig
+|kleiner als 0,5683 %
+
+|niedrig
+|0,5683 % bis kleiner als 0,7077 %
+
+|erhöht
+|0,7077 % bis kleiner als 0,8814 %
+
+|hoch
+|0,8814 % bis kleiner als 1,4949 %
+
+|sehr hoch
+|ab 1,4949 %
+|===
+
+Diese Bänder sind keine Ratingklassen, keine Ausfalldefinition und keine
+Annahme-/Ablehnungsschwellen.
+
+== Ergebnis auf dem unangetasteten Test
+
+[cols="2,1,3",options="header"]
+|===
+|Kennzahl |Wert |Einordnung
+
+|ROC-AUC
+|0,7583
+|brauchbare Rangordnung, aber kein individueller Kausalnachweis
+
+|Average Precision
+|2,525 %
+|gegenüber 0,969 % Basisrate etwa 2,61-fach
+
+|Brier-Score
+|0,009578
+|knapp besser als die konstante Testbasisrate
+
+|Brier Skill Score
+|0,183 %
+|nur geringe Verbesserung gegen eine starke Rare-Event-Nulllinie
+
+|LogLoss
+|0,05297
+|Bewertung der kalibrierten Wahrscheinlichkeiten
+
+|mittlere vorhergesagte PD
+|0,817 %
+|unter der beobachteten Rate von 0,969 %
+
+|Observed/Expected
+|1,185
+|leichte systematische Unterprognose
+
+|Precision Top 1 %
+|1,626 %
+|2 Ereignisse unter 123 höchstbewerteten Beobachtungen
+
+|Precision Top 5 %
+|2,927 %
+|18 Ereignisse unter 615 höchstbewerteten Beobachtungen
+|===
+
+ROC-AUC und Average Precision beurteilen vor allem Rangordnung. Brier-Score,
+LogLoss, Kalibrierungsbins und Observed/Expected beurteilen Wahrscheinlichkeiten.
+Keine einzelne Kennzahl reicht für sich allein.
+
+== Erklärbarkeit der Einzelbewertung
+
+Für jedes Merkmal gibt die Schnittstelle den linearen Beitrag
+`beta_j * z_j` aus. Positive Beiträge erhöhen den Log-Odds-Score, negative senken
+ihn. Die Ausgabe sortiert die größten absoluten Beiträge und erläutert, ob sie im
+Modell risikosteigernd oder risikomindernd wirken.
+
+[CAUTION]
+====
+Ein Modellbeitrag erklärt die Rechnung, nicht die wirtschaftliche Ursache. Stark
+korrelierte Merkmale können Beiträge untereinander verteilen; ein einzelner
+Koeffizient ist keine kausale Aussage.
+====
+
+== Erwartungswertfälle
+
+[cols="2,1,1,2",options="header"]
+|===
+|Fall |PD |Band |Hinweis
+
+|Apple FY2024
+|0,735 %
+|erhöht
+|reale SEC-Zahlen, aber nach dem Validierungszeitraum
+
+|Fictional Resilient
+|0,588 %
+|niedrig
+|synthetischer Regressionstest
+
+|Fictional Stressed
+|0,967 %
+|hoch
+|synthetischer Stressfall
+
+|Fictional Severe
+|3,479 %
+|sehr hoch
+|extremer Stressfall mit gekappten Merkmalen
+|===
+
+== Modellgrenzen
+
+. Die Population besteht aus anonymisierten börsennotierten US-Unternehmen von
+  1999 bis 2018.
+. Das Folgejahr ist eine Firm-Year-Näherung und kein taggenauer 365-Tage-Endpunkt.
+. Scores nach 2018, für private Unternehmen oder außerhalb der USA sind zeitlich
+  beziehungsweise populationsseitig out of domain.
+. Das Target umfasst Chapter 7/11, aber nicht vollständig Zahlungsverzug,
+  Distressed Exchange, Covenant Default, Receivership oder bankinterne Defaultregeln.
+. Die Testkalibrierung zeigt eine Unterprognose; kleine Hochrisikobins haben wenige
+  Ereignisse und breite Unsicherheit.
+. Es gibt keine Freigabe für automatische Kreditentscheidungen.
+
+== Reproduktion
+
+[source,bash]
+----
+python3 analyzer.py pd training-file verify \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+python3 analyzer.py pd train \
+  --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
+  --output reproduced_model.json
+shasum -a 256 reproduced_model.json
+----
+
+Erwarteter Hash:
+
+[source,text]
+----
+c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895
+----

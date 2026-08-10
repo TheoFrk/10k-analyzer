@@ -1,0 +1,45 @@
+{
+  "analysis_version": "descriptive_mda_text_analysis_v1",
+  "cases": {
+    "fictional_clear_request.json": {
+      "cleaned_mda_sha256": "570bf2a39dc866030aa5e6db35ebe19c4a2c76016b492b528c93edbb2718c6b9",
+      "sentence_count": 18,
+      "word_count": 266,
+      "risk_theme_mentions": 5,
+      "late_quartile_mention_share": 0.0,
+      "negative_per_1000_words": 3.7593984962406015,
+      "uncertainty_per_1000_words": 3.7593984962406015,
+      "very_long_sentence_share_60_words": 0.0
+    },
+    "fictional_layered_request.json": {
+      "cleaned_mda_sha256": "66f5f7cc6bb7a39831e731036139191c24d37be47dcc924410deb6c42226c2fc",
+      "sentence_count": 17,
+      "word_count": 280,
+      "risk_theme_mentions": 8,
+      "late_quartile_mention_share": 0.75,
+      "negative_per_1000_words": 14.44043321299639,
+      "uncertainty_per_1000_words": 43.32129963898917,
+      "very_long_sentence_share_60_words": 0.058823529411764705
+    },
+    "fictional_explicit_distress_request.json": {
+      "cleaned_mda_sha256": "48efd0b129e62a2eefd3542759dce02aa8118737b029972b0f4908f0cd251412",
+      "sentence_count": 21,
+      "word_count": 277,
+      "risk_theme_mentions": 17,
+      "late_quartile_mention_share": 0.35294117647058826,
+      "negative_per_1000_words": 68.59205776173286,
+      "uncertainty_per_1000_words": 21.660649819494584,
+      "very_long_sentence_share_60_words": 0.0
+    },
+    "apple_2024_request.json": {
+      "cleaned_mda_sha256": "5200ac88772ba7b63e92e5a128e979d2b1d290f40969f7456e3eca9688ddb893",
+      "sentence_count": 75,
+      "word_count": 2384,
+      "risk_theme_mentions": 12,
+      "late_quartile_mention_share": 0.8333333333333334,
+      "negative_per_1000_words": 8.26044703595724,
+      "uncertainty_per_1000_words": 10.689990281827017,
+      "very_long_sentence_share_60_words": 0.08
+    }
+  }
+}

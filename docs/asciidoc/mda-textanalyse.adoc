@@ -1,0 +1,339 @@
+= MD&A-Textanalyse
+:lang: de
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+== Zweck und Abgrenzung
+
+Der Befehl `10k analyze` untersucht einen einzelnen Management's Discussion and
+Analysis-Abschnitt. Er erzeugt reproduzierbare sprachliche Merkmale und markiert
+prüfenswerte Passagen.
+
+[IMPORTANT]
+====
+Die Textanalyse erzeugt keine Betrugswahrscheinlichkeit, keine Insolvenz-PD und
+keine kombinierte Risikoklasse. Verschachtelte oder vorsichtige Sprache kann eine
+fachlich legitime Ursache haben und ist kein Beweis für Verbergen oder Täuschung.
+====
+
+== Verarbeitungsschritte
+
+[source,text]
+----
+striktes JSON
+   |
+   +--> Filing-Metadaten und Größenlimits prüfen
+   +--> HTML/Formatzeichen/Whitespace deterministisch bereinigen
+   +--> einmal tokenisieren und Satzspannen mit Offsets bilden
+   +--> Loughran-McDonald-Wörterbuch lokal laden
+   +--> Gruppen A--D + Struktur + Risikothemen berechnen
+   +--> Kandidatenpassagen mit exakten Zeichenpositionen auswählen
+   +--> offline ausgeben oder optional OpenAI-Zweitleser aufrufen
+----
+
+Der MD&A-Text ist auf 240.000 Zeichen und 2 MiB UTF-8 begrenzt; die gesamte JSON-
+Datei auf 2.359.296 Bytes und 128 Verschachtelungsebenen. Für die spätere
+AAER-Forschung gelten mindestens 200 erkannte Tokens und der Ausschluss von
+Amendments. Diese
+Filter sind keine Aussage über das Unternehmen und kein Modellscore.
+
+== Bereinigung und Tokenisierung
+
+Die Bereinigung entfernt HTML-Kommentare und HTML-Tags, vereinheitlicht bestimmte
+typografische Zeichen, entfernt unsichtbare Formatzeichen und normalisiert
+Whitespace. Tabelleninhalt bleibt erhalten; nur die Marker `##TABLE_START` und
+`##TABLE_END` werden für den Text entfernt und separat gezählt.
+
+Die Tokenregel erkennt:
+
+* englische Wörter einschließlich einfacher Apostrophformen;
+* Zahlen mit Punkt- oder Kommatrennern;
+* Dollarwerte;
+* Prozentangaben.
+
+Alle Merkmalsgruppen verwenden denselben Tokenkontext. Satzgrenzen sind eine
+deterministische Standardbibliotheksheuristik und keine linguistische Ground Truth.
+
+== Merkmalsgruppe A: Umfang und Spezifität
+
+[cols="2,3",options="header"]
+|===
+|Merkmal |Bedeutung
+
+|Wort-, Zeichen- und Satzzahl
+|Dokumentumfang und Segmentierung
+
+|Wörter je Satz
+|durchschnittliche syntaktische Länge
+
+|sichtbare Zeichen je Wort
+|oberflächliche Wortkomplexität
+
+|Anteil numerischer Tokens
+|quantitative Spezifität
+
+|Anteil Dollar- und Prozenttokens
+|explizite finanzielle Größenangaben
+
+|Tabellenmarker und Dichte
+|Anteil strukturiert eingebetteter Tabellenabschnitte
+|===
+
+Die Nenner unterscheiden sich: allgemeine Umfangswerte verwenden alle erkannten
+Tokens; einzelne sprachliche Raten verwenden nur alphabetische Wörter.
+
+== Merkmalsgruppe B: Lesbarkeit
+
+* *Fog-Index:* `0,4 * (Wörter je Satz + 100 * Anteil komplexer Wörter)`;
+* *komplexe Wörter:* geschätzte drei oder mehr Silben;
+* *lange Wörter:* mehr als sechs Buchstaben;
+* *Type-Token-Ratio:* verschiedene alphabetische Wörter geteilt durch die ersten
+  höchstens 1.000 alphabetischen Wörter.
+
+Die Silbenzahl wird reproduzierbar über englische Vokalgruppen geschätzt. Der
+Fog-Index ist bei Finanztexten ausschließlich ein Vergleichsmaß. Die
+Type-Token-Ratio ist nur für Texte mit mindestens 1.000 alphabetischen Wörtern
+wirklich längenvereinheitlicht; bei kürzeren Texten nutzt sie den gesamten
+vorhandenen Text. `type_token_window_words` weist den tatsächlich verwendeten
+Nenner aus.
+
+== Merkmalsgruppe C: Loughran-McDonald-Ton
+
+Das Wörterbuch `1993-2025` liefert Zählungen und Raten je 1.000 alphabetische Wörter
+für:
+
+* negativ;
+* positiv;
+* Unsicherheit;
+* Rechts-/Prozesssprache;
+* einschränkende Sprache;
+* schwache Modalität;
+* starke Modalität.
+
+Zusätzlich wird `(positiv - negativ) / (positiv + negativ)` berechnet. Ein leerer
+Nenner wird sichtbar als Null mit eigenem Indikator behandelt. Wörterbuchtreffer
+sind Textkategorien, keine Ereignislabels.
+
+== Merkmalsgruppe D: rhetorische Proxys
+
+[cols="2,3",options="header"]
+|===
+|Proxy |Operationalisierung
+
+|persönlicher Selbstbezug
+|`we`, `our`, `us` je 1.000 Wörter
+
+|institutioneller Bezug
+|`the company`, `management` je 1.000 Wörter
+
+|Hedging
+|unter anderem `approximately`, `generally`, `may`, `could`
+
+|Passivproxy
+|Formen von `be` mit reproduzierbarer Partizip-Heuristik
+
+|Zukunftsbezug
+|unter anderem `will`, `expect`, `anticipate`, `plan`
+
+|Vergangenheitsbezug
+|unter anderem `was`, `had`, `prior`, `historically`
+
+|kausale Zuschreibung
+|`due to`, `as a result of`, `attributable to`
+|===
+
+Diese Proxys sind bewusst transparent und unvollständig. Ein nicht erkannter
+sprachlicher Ausdruck verändert keine anderen Merkmalsgruppen.
+
+== Ergänzende Satz- und Verschachtelungsmerkmale
+
+* Anteil der Sätze ab 40 Wörtern;
+* Anteil der Sätze ab 60 Wörtern;
+* maximale Satzlänge;
+* Klammern je 1.000 Wörter;
+* maximale Klammerungstiefe;
+* Semikolons je 1.000 Wörter;
+* kontrastive Ausdrücke wie `however`, `despite` und `notwithstanding`.
+
+Diese Größen helfen, lange oder stark verschachtelte Offenlegungstexte sichtbar zu
+machen. Sie messen Form, nicht Absicht.
+
+== Explizite Risikothemen
+
+Die Themensuche zählt fest definierte Begriffe und ihre Zeichenpositionen:
+
+[cols="2,3",options="header"]
+|===
+|Thema |Beispielbegriffe
+
+|Liquidität
+|`liquidity`, `working capital deficit`, `negative cash flow`
+
+|Covenants und Kreditlinien
+|`covenant`, `waiver`, `default`, `credit facility`
+
+|Refinanzierung und Fälligkeit
+|`refinanc`, `maturity`, `access to capital`
+
+|Going Concern
+|`going concern`, `substantial doubt`, `ability to continue`
+
+|operativer Druck
+|`decline`, `impairment`, `lower demand`, `material weakness`
+
+|Konzentration
+|`major customer`, `single supplier`, `dependent on`
+
+|Recht und Regulierung
+|`investigation`, `litigation`, `subpoena`, `regulatory`
+
+|Schätzungen
+|`critical accounting`, `estimate`, `judgment`, `uncertain tax`
+|===
+
+Ausgegeben werden Trefferzahl, erste Position und der Anteil der Treffer im letzten
+Dokumentquartil. Die Position basiert auf Zeichen, nicht auf Seiten. Ein Treffer kann
+auch in einer Negation oder einem entlastenden Satz vorkommen; er ist deshalb nur ein
+Suchhinweis.
+
+== Reales Apple-Beispiel und fiktionale Referenzprofile
+
+Die vier Dateien unter `examples/mda_analysis/` prüfen ein reales SEC-MD&A und
+unterschiedliche fiktionale Textcharakteristika:
+
+[cols="2,3",options="header"]
+|===
+|Profil |Testidee
+
+|`apple_2024_request.json`
+|echter MD&A-Text aus Apples FY2024 Form 10-K; Offline-Realdatenregression
+
+|`fictional_clear_request.json`
+|vergleichsweise klare Darstellung mit wenigen Sprachsignalen
+
+|`fictional_layered_request.json`
+|mehr Hedging, Verschachtelung und spät platzierte Themen
+
+|`fictional_explicit_distress_request.json`
+|viele ausdrücklich formulierte Belastungsbegriffe
+|===
+
+Illustrative, gerundete Erwartungswerte:
+
+[cols="2,1,1,1,1",options="header"]
+|===
+|Fall |Tokens |Negativ/1.000 |Unsicher/1.000 |Thementreffer
+
+|Apple FY2024 |2.384 |8,26 |10,69 |12
+|Fictional Clear |266 |3,76 |3,76 |5
+|Fictional Layered |280 |14,44 |43,32 |8
+|Fictional Explicit Distress |277 |68,59 |21,66 |17
+|===
+
+Die Werte in `expected_results.json` sind Regressionserwartungen für genau diese
+Texte. Sie sind keine Schwellenwerte, Risikoklassen oder Rangfolge realer
+Unternehmen. LM-Raten verwenden alphabetische Wörter als Nenner; `word_count` zählt
+alle erkannten Tokens.
+
+== Optionaler LLM-Zweitleser
+
+=== Zweck
+
+Der optionale Zweitleser kann in ausgewählten Passagen strukturierte Kategorien,
+Richtungen, Zeithorizonte und quellgetreue Belegzitate auswählen. Deutsche
+Erklärtexte entstehen anschließend aus festen lokalen Vorlagen. Der Zweitleser ist
+kein Bestandteil der Insolvenz-PD und verändert keine deterministischen Merkmale.
+
+=== Aktivierung
+
+Ohne `--send-text-to-openai` bleibt der Ablauf vollständig offline. Erst der
+Schalter aktiviert einen Request an die feste OpenAI-Responses-API. Der aktuell
+geprüfte Vertrag ist bewusst auf `gpt-5.6-luna` festgelegt. `--llm-model` akzeptiert
+derzeit nur genau diese Kennung; eine Erweiterung erfordert eigene Vertrags- und
+Regressionstests.
+
+=== Begrenzung und Datenübertragung
+
+Der Selektor wählt höchstens 24 Passagen mit jeweils höchstens 1.200 Zeichen. Gründe
+sind explizite Themen, lange oder verschachtelte Sätze, kontrastive Sprache, späte
+Positionen und feste Dokumentanker. Bei überlangen Sätzen wird ein exaktes,
+signalzentriertes Fenster gebildet, damit der Auswahlgrund im tatsächlich
+übertragenen Text liegt. Pro Passage gehen nur ID und Text in den Provider-Payload;
+Auswahlgründe, Zeichenpositionen und Dokumentmetadaten wie Name, CIK, Filingdaten,
+URL und Text-Hashes bleiben lokal. Der Prompt fordert höchstens acht Themen; der
+lokale Validator verwirft mehr als zwölf. Weitere Grenzen sind 2.500 Output-Tokens
+und 1.000.000 Response-Bytes.
+
+[WARNING]
+====
+Bei kurzen oder signalreichen MD&As können die ausgewählten Passagen einen großen
+Teil des Textes abdecken. Die normale JSON-Ausgabe enthält die Kandidatenpassagen
+ebenfalls im Klartext. Vor einem Provideraufruf müssen Inhalt und lokaler
+Speicherort fachlich und datenschutzrechtlich freigegeben sein.
+====
+
+=== Ausgabevertrag
+
+Die strukturierte Providerantwort enthält ausschließlich:
+
+* im Prompt höchstens acht priorisierte Themen; lokal ein Hard-Stop über zwölf;
+* Kategorie, Richtung und Zeithorizont;
+* Passage-ID und exaktes Zitat.
+
+Der Vertrag ist als `mda_evidence_prompt_v2` und LLM-Schema-Version `2` gepinnt.
+Der Prompt fordert höchstens acht Themen; lokal werden mehr als zwölf abgelehnt.
+Passage-IDs haben höchstens 20 Zeichen. Exakte Zitate haben höchstens 500 Zeichen
+und benötigen mindestens zwei Wortbestandteile sowie acht alphanumerische Zeichen.
+Zusätzliche Felder sind unzulässig.
+
+Das Programm prüft jedes Zitat gegen den lokal ausgewählten Passagentext und ergänzt
+exakte Zeichenpositionen. Deutsche Zusammenfassung, Erklärungen, Limitierungen,
+`human_review_required = true` und `eligible_for_credit_decision = false` entstehen
+erst danach aus festen lokalen Vorlagen. Das geschlossene Provider-Schema nimmt
+keine freie PD, Wahrscheinlichkeit, Fraud-/Betrugsaussage, Risikoklasse,
+Kreditentscheidung oder ungebundene Insolvenz-/Defaultbehauptung an. Ein im Filing
+selbst enthaltener Ereignisbegriff kann als exakt gebundenes Zitat erscheinen. Auch
+eine technisch akzeptierte Evidenzauswahl bleibt zwingend menschlich zu prüfen.
+
+=== Datenschutzparameter
+
+Der Request nutzt `store: false`, deaktivierte Trunkierung, keine Tools und keinen
+Conversation-Verlauf. `store: false` ist nicht gleichbedeutend mit Zero Data
+Retention und schließt normale API-Datenkontrollen oder Prompt-Caching nicht aus;
+die jeweils geltenden Providerregeln sind separat zu prüfen.
+
+=== Offline-Replay
+
+Eine exakt geschlossene rohe Evidence-only-Antwort oder eine zuvor gespeicherte
+vollständige Analyseausgabe desselben MD&A kann ohne Provideraufruf geprüft werden:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze request.json \
+  --llm-response prepared_llm_response.json \
+  --human
+----
+
+Das Replay prüft Schema, Dokumenthash und Zitatbindung erneut. Angereicherte
+Zeichenpositionen und Erklärtexte werden lokal neu berechnet. Eine alleinstehende
+angereicherte oder hybride Antwort wird abgelehnt. Es ist kein erneuter
+Modellaufruf.
+
+== Geplante Korpusmerkmale und AAER-Modell
+
+Der Einzelfiling-Befehl implementiert A--D. Für ein vollständiges AAER-Forschungs-
+modell fehlen im aktuellen Befehl insbesondere:
+
+* *E:* Veränderungen gegenüber der Eigenhistorie und Peer-Normierung;
+* *F:* zeitlich saubere Metadatenmerkmale;
+* ein korpusweiter Index beziehungsweise SQLite-Speicher;
+* Out-of-time-Training, Kalibrierung und Bootstrap-Validierung;
+* dokumentierte Schwellenwert- und Reviewprozesse.
+
+Bis diese Schritte reproduzierbar umgesetzt sind, darf aus den Einzelfiling-
+merkmalen keine AAER- oder Betrugswahrscheinlichkeit abgeleitet werden.
