@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tenk-analyzer"
+dynamic = ["version"]
+description = "Offline 10-K screening and bankruptcy-PD research tools"
+readme = { file = "README.md", content-type = "text/markdown" }
+requires-python = ">=3.10"
+dependencies = []
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business :: Financial",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+ml = [
+  "numpy>=2.1.3,<3",
+  "pandas>=2.2.3,<3",
+  "scikit-learn>=1.6.1,<1.9",
+]
+
+[project.scripts]
+tenk-analyzer = "tenk_analyzer.cli:main"
+
+[project.urls]
+Repository = "https://github.com/TheoFrk/10k-analyzer"
+Documentation = "https://github.com/TheoFrk/10k-analyzer/tree/agent/reorganize-project/docs"
+
+[tool.setuptools.dynamic]
+version = { attr = "tenk_analyzer.__version__" }
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["tenk_analyzer*"]
+exclude = ["tests*"]

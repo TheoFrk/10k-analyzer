@@ -1,0 +1,249 @@
+= Sicherheit, Lizenzen und Grenzen
+:lang: de
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+== Sicherheitsmodell
+
+Das Projekt verarbeitet öffentliche Unternehmensdaten, große externe Archive,
+lokale Modellartefakte und optional einen API-Schlüssel. Die wichtigsten
+Schutzziele sind:
+
+* keine stille externe Datenübertragung;
+* keine Vermischung fachlich verschiedener Labels;
+* keine unbemerkte Manipulation von Daten oder Modellbytes;
+* kontrollierte Eingabeschemata und sichere Fehlermeldungen;
+* keine automatische Kreditentscheidung aus Forschungsoutputs.
+
+== Offline als Standard
+
+`pd score`, `pd train` mit lokaler Trainingsdatei, `10k analyze` ohne Online-Schalter,
+portable Konvertierung und die reguläre Testsuite arbeiten offline. Der Bankrechner
+benötigt weder EDGAR noch eine OpenAI-Verbindung.
+
+Netzwerkzugriffe sind auf klar bezeichnete Operationen beschränkt:
+
+* `pd download` lädt die gepinnte Autoren-CSV;
+* `sec events download-documents` spiegelt Quelldokumente;
+* `10k analyze --send-text-to-openai` aktiviert den optionalen LLM-Zweitleser.
+
+== OpenAI-API-Schlüssel
+
+Der Code sucht zuerst die Prozessvariable `OPENAI_API_KEY`. Nur auf POSIX dient als
+lokaler Fallback `~/.config/10k-analyzer/openai.env`; ein anderer absoluter Pfad kann
+dort mit `TENK_OPENAI_ENV_FILE` gesetzt werden. Die Datei muss Rechte
+`0600` haben, dem aktuellen Benutzer gehören und darf kein symbolischer Link sein.
+Sie muss eine reguläre UTF-8-Datei von höchstens 16.384 Bytes sein; der Schlüssel
+selbst ist auf 4.096 druckbare ASCII-Zeichen ohne Leerraum begrenzt. Speicherorte im
+Projekt oder in üblichen macOS-Cloud-Wurzeln werden abgelehnt. Der Schlüssel darf
+niemals in Git, Dokumentation, Testfixtures, Kommandoausgaben oder Logs gelangen.
+
+[IMPORTANT]
+====
+Liegt das Repository in iCloud Drive, OneDrive, Dropbox oder einem anderen
+synchronisierten Ordner, sollte dort keine Secret-Datei gespeichert werden.
+Bevorzugt wird eine kurzlebige Prozessvariable, ein Betriebssystem-Secret-Store oder
+ein nicht synchronisierter, zugriffsbeschränkter Pfad.
+====
+
+Beispiel für eine nur in der aktuellen Shell gesetzte Variable:
+
+[source,bash]
+----
+export OPENAI_API_KEY="<Schlüssel aus sicherem Secret-Store>"
+python3 analyzer.py 10k analyze request.json --send-text-to-openai --human
+unset OPENAI_API_KEY
+----
+
+Unter PowerShell:
+
+[source,powershell]
+----
+$env:OPENAI_API_KEY = "<Schlüssel aus sicherem Secret-Store>"
+py -3 .\analyzer.py 10k analyze .\request.json --send-text-to-openai --human
+Remove-Item Env:OPENAI_API_KEY
+----
+
+Unter Windows ist ausschließlich diese Sitzungsvariable vorgesehen; es gibt keinen
+lokalen Secret-Datei-Fallback und keine Persistenz in einer Projektdatei.
+
+Ein versehentlich angezeigter, geloggter oder synchronisierter Schlüssel ist zu
+widerrufen und zu rotieren. Git-Ignorierung allein macht eine Secret-Datei nicht
+geheim.
+
+== Externe Textübertragung
+
+Vor `--send-text-to-openai` muss geklärt sein, dass der Filingtext öffentlich ist
+und die Übertragung organisatorisch erlaubt wurde. Übertragen werden ausschließlich
+die ausgewählten Passagen und eine feste Aufgabenbeschreibung; Dokumentidentität,
+CIK, Filingdaten, URL und Text-Hashes bleiben lokal. Kurze oder stark markierte Texte
+können zu einem großen Anteil abgedeckt werden.
+
+Die Implementierung setzt unter anderem:
+
+* festen HTTPS-Endpoint;
+* vollständiges Blockieren von HTTP-Redirects, damit der Bearer-Header nicht an
+  einen anderen Origin weitergereicht wird;
+* Bearer-Key nur im Header;
+* `store: false`;
+* keine Tools und keinen Conversation-Verlauf;
+* striktes Structured-Outputs-Schema;
+* begrenzte Passagen und Antwortgröße;
+* exakte lokale Zitatprüfung;
+* keine frei generierte Zusammenfassung oder Erklärung im Provider-Schema;
+* deutsche Erklärungen und Grenzen ausschließlich aus festen lokalen Vorlagen;
+* keine generierten PD-, Wahrscheinlichkeits-, Fraud-, Risikoklassen-,
+  Kreditentscheidungs- oder unbelegten Defaultfelder;
+* Ablehnung von Unicode-Bidi-/Steuerzeichen;
+* `human_review_required = true`;
+* `eligible_for_credit_decision = false`.
+
+Diese Maßnahmen reduzieren Risiken, sind aber keine Zero-Data-Retention-Garantie und
+schließen normale API-Datenkontrollen oder Prompt-Caching nicht aus.
+Provider-Datenkontrollen, mögliche Cache-/Abuse-Monitoring-Aufbewahrung und
+Bankrichtlinien sind vor Nutzung separat zu prüfen. Aktueller Referenzpunkt:
+https://developers.openai.com/api/docs/guides/your-data[OpenAI API data controls].
+
+== Schutz der Eingaben
+
+Geschlossene Schemata verhindern, dass neue oder falsch geschriebene Felder still
+ignoriert werden. Die Parser lehnen insbesondere ab:
+
+* doppelte JSON-Schlüssel;
+* nicht endliche Zahlen;
+* falsche UTF-8-Daten;
+* Steuerzeichen in Metadaten;
+* unpassende SEC-Hosts oder CIK-Pfade;
+* Boolesche Werte an numerischen Stellen;
+* inkonsistente Datumsreihenfolgen;
+* unbekannte Modell- oder Artefaktfelder.
+
+Provider-Evidenz und Filingtext gelten als nicht vertrauenswürdige Daten. Zitate
+werden lokal gebunden und Erklärtexte lokal aus festen Vorlagen erzeugt; Auswahl,
+Vollständigkeit und Kontext der Evidenz bleiben menschlich zu prüfen.
+
+== Integrität und Manipulationsschutz
+
+Vor Verarbeitung oder Transfer werden SHA-256-Sidecars verglichen. Zentrale Pins:
+
+[cols="2,3",options="header"]
+|===
+|Artefakt |SHA-256
+
+|Autoren-CSV
+|`1aff805af8d2f4368ffcd876814a4589e09905a9cbac289a7b780ed0f7a2478a`
+
+|konsolidierte Trainingsdatei
+|`9226a9749ae7d1349eaacfd79b090bad84b4286a5e459036aabc1ef002fc8d51`
+
+|PD-Modell v1.0.0
+|`c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`
+|===
+
+Ein eigener Modellpfad wird nur mit `--allow-custom-model` akzeptiert. Ein
+nichtkanonischer Trainingslauf erhält sichtbare Forschungsmarker und darf nicht als
+Release-Modell ausgegeben werden.
+
+== ZIP- und Dateisicherheit
+
+Die SEC-Tests decken ZIP-Path-Traversal ab. Konverter und Trainingsdateibauer nutzen
+atomare temporäre Dateien und ersetzen ein vorhandenes Ziel erst nach erfolgreicher
+Prüfung. Teil-, Übergrößen-, Trunkierungs- und Trailing-Data-Fälle werden verworfen.
+
+Große Dateien sollen nie über unaufgelöste Shell-Globs oder unsichere Zielpfade
+gelöscht werden. Release-ZIPs bleiben unveränderliche Snapshots; ein geändertes
+Paket benötigt einen neuen Namen, Tag und Hash.
+
+== Zulässiger Transfer auf den Bankrechner
+
+. ausschließlich bankseitig freigegebene Kanäle verwenden;
+. ZIP und `.sha256` gemeinsam übertragen;
+. Hash auf dem Zielrechner vor dem Entpacken vergleichen;
+. Malware- und DLP-Prüfungen nicht umgehen;
+. keine private Cloud, private E-Mail oder Tarnendung verwenden;
+. API-Schlüssel nicht mit dem Code- oder Datenpaket übertragen.
+
+== Lizenzen und Attribution
+
+=== Zenodo `10k-fraud-detection`
+
+Der Datensatz von Moustafa Amin und Matthias Aßenmacher ist auf Zenodo als CC BY 4.0
+gekennzeichnet. DOI: `10.5281/zenodo.17121948`. Die portable Konvertierung ändert nur
+die Speicherform und korrigiert keine Labels.
+
+=== Loughran-McDonald-Wörterbuch
+
+Das Wörterbuch ist in diesem Projekt für akademische Forschung vorgesehen. Die
+offizielle University-of-Notre-Dame-Seite verlangt für eine kommerzielle Nutzung
+eine separate Lizenz. Die Einbindung in das Repository überträgt keine zusätzlichen
+kommerziellen Rechte.
+
+=== SEC-Material
+
+SEC-Dokumente stammen von der U.S. Securities and Exchange Commission. Manifeste,
+Quell-URLs und Hashes dokumentieren die Herkunft. Die SEC unterstützt oder bestätigt
+die Kandidatenmethodik dadurch nicht.
+
+=== American Bankruptcy Dataset
+
+Der Datensatz von Lombardo et al. steht unter CC BY 4.0. Das Projekt dokumentiert
+Snapshot, Commit, Hash und Transformationen. Unternehmen bleiben anonymisiert. Die
+abgeleitete Trainingsdatei kombiniert diese Quelle nicht mit AAER, SEC-Kandidaten
+oder dem Loughran-McDonald-Wörterbuch.
+
+Die vollständigen Notices stehen zusätzlich in `THIRD_PARTY_NOTICES.md` und im
+Manifest der Trainingsdatei.
+
+=== Optionaler ML-Softwarestack
+
+NumPy, pandas und scikit-learn werden nicht in diesem Repository vendort und nicht
+in das veröffentlichte v1-Modell eingebettet. Ihre Nexus-Wheels sowie transitive
+Pakete behalten ihre eigenen Lizenz-, Notice- und SBOM-Dateien. Die konkrete
+bankseitige Freigabe muss auch gebündelte native Komponenten der NumPy-/SciPy-Wheels
+prüfen. TensorFlow und PyTorch gehören nicht zu den Projektabhängigkeiten.
+
+== Fachliche Grenzen
+
+=== Insolvenzmodell
+
+* historisch, US-börsennotiert, 1999--2018;
+* Chapter 7/11 statt vollständiger bankfachlicher Defaultdefinition;
+* Folgejahr statt taggenauem 365-Tage-Fenster;
+* leichte Unterprognose im Test;
+* keine automatische Entscheidung oder regulatorische Freigabe.
+
+=== MD&A-Textanalyse
+
+* transparente Heuristiken statt vollständiger linguistischer Analyse;
+* Wörterbuch- und Themenbegriffe können Kontext, Negation oder Entlastung nicht
+  vollständig erfassen;
+* Satz- und Silbenheuristiken sind reproduzierbar, aber nicht sprachwissenschaftlich
+  perfekt;
+* verschachtelte Sprache beweist keine Absicht;
+* kein vollständiges AAER-Modell und keine Fraud-PD.
+
+=== Optionales LLM
+
+* nichtdeterministisch;
+* nur ausgewählte Passagen;
+* mögliche Auslassungen oder Fehlinterpretationen;
+* Schema- und Zitatprüfung garantieren keine semantische Richtigkeit;
+* kein numerischer PD-Eingang und keine Entscheidungsfreigabe.
+
+== Governance-Mindestanforderungen vor weitergehender Nutzung
+
+Für einen Einsatz außerhalb der akademischen Demonstration wären mindestens nötig:
+
+. unabhängige Daten- und Modellvalidierung;
+. aktuelle Out-of-time- und Populationsvalidierung;
+. vollständige, fachlich kuratierte Defaultdefinition;
+. Fairness-, Stabilitäts-, Drift- und Sensitivitätsanalysen;
+. dokumentierter Human-Review- und Override-Prozess;
+. Zugriffskontrollen, Logging- und Löschkonzept;
+. Lizenz- und Datenschutzfreigabe;
+. formale Modellrisiko- und Kreditprozess-Governance.

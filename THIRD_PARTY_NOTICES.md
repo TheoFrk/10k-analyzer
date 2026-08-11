@@ -1,4 +1,22 @@
-# Third-party data notices
+# Third-party notices
+
+## Optional ML software stack
+
+The current training profile declares NumPy, pandas, and scikit-learn as optional
+dependencies. They are not vendored in this repository or embedded in the published
+v1 model JSON. Core scoring continues to use only the Python standard library.
+
+The direct packages use permissive upstream licenses (principally BSD-3-Clause),
+and their binary wheels can contain separately licensed native components. The
+resolved runtime chain can additionally contain SciPy, joblib, threadpoolctl,
+python-dateutil, pytz, tzdata, and six. Every approved Nexus wheel must retain its
+own `METADATA`, license files, notices, and component/SBOM information; this project
+does not replace or broaden those upstream licenses.
+
+The exact package versions and hashes are platform-specific and belong in the
+bank-approved Nexus lock and wheelhouse described in
+`docs/guides/nexus-offline-installation.de.md`. TensorFlow and PyTorch are not
+dependencies of the current project.
 
 ## `10k-fraud-detection` dataset
 
@@ -15,6 +33,10 @@ JSON arrays are streamed into deterministic gzip-compressed JSON Lines shards an
 accompanied by integrity metadata. No claim is made that this conversion creates or
 corrects labels.
 
+In the current repository layout, the AAER reference is stored under
+`data/reference/aaer/`; local Zenodo source files belong under
+`data/raw/10k/zenodo-17121948/`, and derived shards under `data/processed/10k/`.
+
 ## Loughran-McDonald Master Dictionary
 
 The Loughran-McDonald Master Dictionary is included solely for this project's academic
@@ -27,13 +49,18 @@ commercial license for commercial use:
 Any later commercial use must be licensed separately with the publishers. Inclusion in
 this research repository does not grant downstream commercial-use rights.
 
+The research copy is stored under `data/reference/loughran_mcdonald/` in the current
+repository layout.
+
 ## SEC material
 
 The SEC snapshot and filing documents originate from the U.S. Securities and Exchange
 Commission. Snapshot, bundle hashes, and retrieval metadata are retained in the bundle
 manifests; individual filing source URLs and document hashes are retained in
-`document_index.csv`. Redistribution here does not imply SEC endorsement of this
-project or its candidate-event methodology.
+`data/processed/sec/credit_event_documents/2026-08-07/document_index.csv`. The raw
+snapshot, when present locally, belongs under `data/raw/sec/2026-08-07/`.
+Redistribution here does not imply SEC endorsement of this project or its
+candidate-event methodology.
 
 ## American Bankruptcy Dataset
 
@@ -62,7 +89,8 @@ created; an unweighted L2-logistic model and a separate Platt calibrator are fit
 and derived model/evaluation artifacts are generated. Company identifiers remain
 anonymized. No endorsement by the dataset authors is implied.
 
-The derived release asset `bankruptcy_pd_training_v1.jsonl.gz` is a deterministic,
+The derived release asset `bankruptcy_pd_training_v1.jsonl.gz`, stored in a current
+checkout as `data/training/pd/bankruptcy_pd_training_v1.jsonl.gz`, is a deterministic,
 gzip-compressed JSON Lines representation for this bankruptcy target. Its manifest
 retains the source URL, pinned commit, source and payload hashes, CC BY 4.0 license URI,
 attribution, transformation description, target definition, and temporal split
@@ -75,7 +103,9 @@ This single-file representation does not combine the American Bankruptcy Dataset
 with AAER labels, SEC candidate events, or the Loughran-McDonald dictionary. Those
 sources represent different targets or inputs and retain their own provenance and
 usage terms. The pinned authors' CSV remains an optional audit and rebuild source;
-normal offline model reproduction uses the derived file directly.
+normal offline model reproduction uses the derived file directly. If downloaded for
+that audit, the raw CSV belongs under
+`data/raw/pd/american-bankruptcy-v1/american_bankruptcy_dataset.csv`.
 
 The upstream CSV revision introduced in April 2024 is not used because its field order
 and numeric scaling fail this project's pinned schema and value checks. The release

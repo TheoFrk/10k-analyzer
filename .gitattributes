@@ -1,5 +1,16 @@
-# Preserve authoritative source bytes and avoid line-ending normalization.
-data/Loughran-McDonald_MasterDictionary_*.csv binary
-data/aaer_mark5.csv binary
+# Textdateien bleiben auch bei Windows-Checkouts byte- und hashstabil.
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.sha256 text eol=lf
+*.toml text eol=lf
 
+# Autoritative Daten- und Modellcontainer duerfen nicht normalisiert werden.
+data/*.csv binary
+data/**/*.csv binary
+*.gz binary
 *.zip binary
+*.sqlite3 binary
+*.pdf binary

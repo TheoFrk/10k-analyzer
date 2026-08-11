@@ -1,0 +1,20 @@
+{
+  "company": "Fictional Quick Check GmbH",
+  "case_type": "fictional",
+  "as_of_date": "2019-03-01",
+  "fiscal_year": 2018,
+  "statement_date": "2018-12-31",
+  "financials": {
+    "current_assets": 180,
+    "ebitda": 12,
+    "net_income": -8,
+    "net_sales": 420,
+    "total_assets": 500,
+    "long_term_debt": 160,
+    "ebit": 4,
+    "current_liabilities": 210,
+    "retained_earnings": 40,
+    "total_revenue": 420,
+    "total_liabilities": 370
+  }
+}

@@ -1,0 +1,362 @@
+= Schnittstellen und Schemata
+:lang: de
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+Eine feldweise Fachreferenz mit allen Formeln und festen Textsuchlisten steht unter
+link:../../FEATURES_UND_LOGIK.md[FEATURES_UND_LOGIK.md].
+
+== Gemeinsame CLI-Konvention
+
+[source,text]
+----
+python3 analyzer.py <bereich> <befehl> [argumente]
+python3 -m tenk_analyzer <bereich> <befehl> [argumente]
+----
+
+Erfolgreiche Aufrufe liefern Exitcode `0`. Kontrolliert abgelehnte Eingaben und
+Prüffehler liefern Exitcode `2` mit einer sicheren Meldung auf `stderr`. Unerwartete
+Programmierfehler sollen nicht in reguläre Fachergebnisse umgewandelt werden.
+
+JSON wird als UTF-8 gelesen. Doppelte Schlüssel, `NaN`, positive oder negative
+Unendlichkeit sowie unbekannte Felder in geschlossenen Schemata werden abgelehnt.
+
+== PD-Scoringanfrage
+
+Alle Beträge stehen in USD Millionen. Für normale Einzelabfragen ist das kompakte
+Format `simple_pd_v1` vorgesehen. Das vollständige Schema bleibt als explizite
+Audit-Schnittstelle erhalten.
+
+=== Kompaktes Format `simple_pd_v1`
+
+Eine Anfrage ohne `schema_version` wird automatisch als kompaktes Format erkannt.
+Das reale Apple-Beispiel lautet:
+
+[source,json]
+----
+{
+  "company": "Apple Inc.",
+  "case_type": "real",
+  "as_of_date": "2024-11-01",
+  "fiscal_year": 2024,
+  "statement_date": "2024-09-28",
+  "cik": 320193,
+  "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+  "financials": {
+    "current_assets": 152987,
+    "cost_of_goods_sold": 210352,
+    "depreciation_and_amortization": 11445,
+    "ebitda": 134661,
+    "inventory": 7286,
+    "net_income": 93736,
+    "total_receivables": 33410,
+    "net_sales": 391035,
+    "total_assets": 364980,
+    "long_term_debt": 85750,
+    "ebit": 123216,
+    "gross_profit": 180683,
+    "current_liabilities": 176392,
+    "retained_earnings": -19154,
+    "total_revenue": 391035,
+    "total_liabilities": 308030,
+    "operating_expenses": 57467
+  }
+}
+----
+
+Pflichtfelder sind `company`, `case_type`, `as_of_date`, `fiscal_year`,
+`statement_date` und ein nicht leeres Objekt `financials`. Optional sind
+`request_id`, `cik`, `filing_date`, `source_url`, `source_type` und `notes`.
+Nicht angegebene Finanzfelder werden als `null` übernommen und in der Antwort
+offengelegt, nicht aus anderen Werten geschätzt.
+
+Die Normalisierung setzt `currency=USD`, `unit=millions`, bildet bei Bedarf eine
+deterministische Request-ID und ergänzt leere Notizen. Ein realer Fall braucht CIK
+und passende SEC-URL; ohne Filingdatum gilt zunächst der Stichtag. Ein fiktionaler
+Fall darf keine reale CIK, URL oder Filingdatum tragen. Die normalisierte Anfrage
+durchläuft danach dieselbe strikte Prüfung wie das Vollschema.
+
+=== Vollständiges Schema als Audit-Alternative
+
+Eine Anfrage mit `schema_version: 1` wird nicht automatisch umgeschrieben. Alle 17
+Finanzschlüssel müssen vorhanden sein, dürfen aber `null` enthalten.
+
+[source,json]
+----
+{
+  "schema_version": 1,
+  "request_id": "apple-2024-sec-10k",
+  "as_of_date": "2024-11-01",
+  "entity": {
+    "name": "Apple Inc.",
+    "cik": "0000320193",
+    "is_fictional": false
+  },
+  "financial_statement": {
+    "fiscal_year": 2024,
+    "statement_date": "2024-09-28",
+    "currency": "USD",
+    "unit": "millions",
+    "values": {
+      "current_assets": 152987,
+      "cost_of_goods_sold": 210352,
+      "depreciation_and_amortization": 11445,
+      "ebitda": 134661,
+      "inventory": 7286,
+      "net_income": 93736,
+      "total_receivables": 33410,
+      "net_sales": 391035,
+      "total_assets": 364980,
+      "long_term_debt": 85750,
+      "ebit": 123216,
+      "gross_profit": 180683,
+      "current_liabilities": 176392,
+      "retained_earnings": -19154,
+      "total_revenue": 391035,
+      "total_liabilities": 308030,
+      "operating_expenses": 57467
+    }
+  },
+  "provenance": {
+    "source_type": "SEC 10-K",
+    "filing_date": "2024-11-01",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+    "notes": "Beträge in USD Millionen."
+  }
+}
+----
+
+=== Validierungsregeln
+
+* `cik` ist bei realen Unternehmen genau zehnstellig und bleibt Text, damit
+  führende Nullen erhalten bleiben;
+* bei fiktionalen Fällen ist `cik` leer;
+* alle Daten verwenden kanonisches `YYYY-MM-DD`;
+* Statement-, Filing- und Stichtagsreihenfolge müssen konsistent sein;
+* reale SEC-URLs müssen HTTPS, den exakten SEC-Host und den zur CIK passenden Pfad
+  verwenden;
+* Währung ist `USD`, Einheit ist `millions`;
+* jedes der 17 Modellfelder ist vorhanden, darf aber für sichtbare
+  Datenqualitätsbehandlung `null` sein;
+* Boolesche Werte gelten nicht als Zahlen.
+
+== PD-Ausgabe
+
+Die JSON-Ausgabe trennt Ziel, Wahrscheinlichkeit, Einordnung und Grenzen. Wichtige
+Felder sind:
+
+[cols="2,3",options="header"]
+|===
+|Feld |Bedeutung
+
+|`bankruptcy_pd12m.probability`
+|kalibrierte Chapter-7/11-PD als Zahl zwischen 0 und 1
+
+|`bankruptcy_pd12m.probability_percent` und
+`bankruptcy_pd12m.probability_display_de`
+|dieselbe PD numerisch in Prozent und als deutsch formatierter Anzeigetext
+
+|`bankruptcy_pd12m.relative_risk_band`
+|historisches Quantilband, keine Rating- oder Entscheidungsklasse
+
+|`broader_payment_default_pd12m`
+|eigener Block mit `status: not_available` und `probability: null`, solange
+vollständige Payment-Default-Labels fehlen
+
+|`data_quality`
+|fehlende Werte, gekappte Merkmale sowie zeitliche und nicht maschinell prüfbare
+Populationsgrenzen
+
+|`main_model_contributions`
+|größte lineare Log-Odds-Beiträge mit Erklärung
+
+|`model`
+|Modell-ID, Version, Datum, rohe unkalibrierte Wahrscheinlichkeit sowie
+Governance-Flags
+
+|`validation`
+|Zeitraum, Fall-/Ereigniszahl und Metriken des unangetasteten Tests
+
+|`warnings_de`
+|Modellgrenzen und fallspezifische Warnungen in deutscher Sprache
+
+|`request_normalization`
+|nur bei kompaktem Input vorhanden; nennt `input_format`, angewandte Defaults und
+fehlende Finanzfelder. Beim strikten Schema fehlt dieser Block vollständig
+|===
+
+Ohne `--human` ist diese JSON-Ausgabe die auditierbare Hauptschnittstelle. Mit
+`--human` werden dieselben Kernaussagen lesbar zusammengefasst.
+
+== MD&A-Analyseanfrage
+
+Die Einzelfilinganfrage nutzt Schema-Version 1. Datumsfelder im Filing verwenden
+das Quellformat `DD-MM-YYYY`; `fye` verwendet `DD-MM`.
+
+[source,json]
+----
+{
+  "schema_version": 1,
+  "request_id": "fictional-clear-fy2018",
+  "is_fictional": true,
+  "filing": {
+    "cik": 9000000001,
+    "name": "FICTIONAL CLEAR INDUSTRIES",
+    "city": "CLEVELAND",
+    "state": "OH",
+    "incorp_state": "OH",
+    "sic": "3569",
+    "filing_type": "10-K",
+    "fye": "31-12",
+    "filing_date": "25-02-2019",
+    "reporting_date": "31-12-2018",
+    "url": "",
+    "mda": "<vollständiger MD&A-Text>"
+  }
+}
+----
+
+Der MD&A-Text ist auf 240.000 Zeichen und 2 MiB begrenzt. Das Schema ist
+geschlossen: Auch harmlos wirkende zusätzliche Felder werden abgelehnt, damit
+Versionen nicht still vermischt werden.
+
+Alle vier Root-Felder und alle zwölf Filingfelder sind Pflichtfelder.
+`schema_version` ist exakt die Ganzzahl `1`, `request_id` ist nichtleer und höchstens
+200 Zeichen lang, `is_fictional` ist ein JSON-Boolean und `cik` eine positive
+Ganzzahl. Zulässige Filingtypen sind `10-K`, `10-K/A`, `10-K405`, `10-K405/A`,
+`10-KSB`, `10-KSB/A`, `10-KT`, `10-KT/A`, `10-KT405` und `10-KT405/A`.
+`filing_date` und `reporting_date` verwenden exakt `DD-MM-YYYY`, `fye` ist leer
+oder verwendet `DD-MM`. Die gesamte JSON-Datei ist auf 2.359.296 Bytes und 128
+Verschachtelungsebenen begrenzt; numerische JSON-Literale dürfen höchstens 100
+Zeichen lang sein. Die formalen Filter prüfen danach nur mindestens 200 erkannte
+Tokens und den Ausschluss von Filingtypen mit `/A`.
+
+== MD&A-Ausgabe
+
+[cols="2,3",options="header"]
+|===
+|Namensraum |Inhalt
+
+|`document`
+|Identität, CIK, Daten, URL und SHA-256 des rohen und bereinigten Textes
+
+|`methodology`
+|Bereinigungs-, Feature- und Wörterbuchversion einschließlich Wörterbuchhash
+
+|`data_quality`
+|Wortzahl, Markerstatus und formale Filterhinweise
+
+|`mda_research_signals`
+|Merkmalsgruppen A--D, Struktur- und Risikothemen
+
+|`candidate_passages`
+|ausgewählte Klartextpassagen, Gründe, Positionen und Offsets
+
+|`llm_evidence`
+|`not_requested`, offline geprüfte Rohantwort oder live erzeugte unreviewed Evidenz
+
+|`warnings_de`
+|verbindliche Interpretationsgrenzen
+|===
+
+Der Output enthält bewusst keinen gemeinsamen PD-, AAER- oder Fraud-Score.
+
+== Rohschema für ein LLM-Offline-Replay
+
+Der Providervertrag verwendet `mda_evidence_prompt_v2` und LLM-Schema-Version `2`.
+
+[source,json]
+----
+{
+  "topics": [
+    {
+      "category": "debt_covenant",
+      "direction": "risk",
+      "time_horizon": "near_term",
+      "passage_id": "P008",
+      "evidence_quote": "temporary waiver"
+    }
+  ]
+}
+----
+
+Zulässige Kategorien sind unter anderem `liquidity`, `debt_covenant`,
+`refinancing_maturity`, `going_concern`, `operating_pressure`, `concentration`,
+`legal_regulatory`, `accounting_estimates`, `communication_clarity` und `other`.
+Richtungen sind `risk`, `mitigant` oder `neutral`; Zeithorizonte sind `current`,
+`near_term`, `long_term` oder `unspecified`. Der Prompt fordert höchstens acht
+Themen; lokal werden mehr als zwölf abgelehnt. `passage_id` hat höchstens 20
+Zeichen. Das exakt gebundene `evidence_quote` hat höchstens 500 Zeichen und
+mindestens zwei Wortbestandteile sowie acht alphanumerische Zeichen. Zusätzliche
+Felder werden abgelehnt.
+
+Das Provider-Schema akzeptiert keine frei generierte Zusammenfassung, Erklärung,
+Limitierung, PD, Wahrscheinlichkeit, Fraud-Aussage, Risikoklasse,
+Kreditentscheidung oder ungebundene Insolvenz-/Defaultbehauptung. Deutsche
+Erklärungen, Grenzen und die beiden Governance-Flags werden nach der Zitatprüfung
+aus festen lokalen Vorlagen ergänzt.
+
+`--llm-response` akzeptiert entweder exakt dieses rohe Evidence-only-Schema oder die
+vollständige JSON-Gesamtausgabe eines früheren Live-Laufs. Eine alleinstehende
+angereicherte oder hybride Antwort wird abgelehnt. Bei einer Gesamtausgabe werden
+der bereinigte Dokumenthash und anschließend alle Passage-IDs und Zitate gegen den
+lokal neu aufgebauten Text geprüft.
+
+== Modellartefakt
+
+Das Standardmodell liegt unter:
+
+[source,text]
+----
+models/pd/american_listed_bankruptcy_pd12m_v1.json
+models/pd/american_listed_bankruptcy_pd12m_v1.json.sha256
+----
+
+`pd score` prüft beim Standardpfad den festen Release-Hash, bevor das Modell
+geladen wird. Ein eigenes Modell erfordert sowohl `--model` als auch
+`--allow-custom-model`; damit wird sichtbar, dass der gebündelte Release-Pin nicht
+gilt.
+
+== Trainingsdatei
+
+`bankruptcy_pd_training_v1.jsonl.gz` besteht aus:
+
+. genau einer Manifestzeile;
+. 78.682 kanonischen Beobachtungszeilen;
+. deterministischen LF-Trennzeichen und Gzip-Metadaten;
+. internen Byte-/Record-Hashes;
+. einem externen SHA-256-Sidecar.
+
+Jede Beobachtung enthält stabile Identität, Unternehmen, Jahr, Prognosejahr,
+X1--X18, Target und Split. Nichtkanonische JSON-Schreibweisen, zusätzliche Daten
+nach dem Gzip-Stream, falsche Reihenfolgen oder inkonsistente Split-/Targetwerte
+werden abgelehnt.
+
+== Umgebungsvariablen
+
+[cols="2,3",options="header"]
+|===
+|Variable |Zweck
+
+|`TENK_ANALYZER_HOME`
+|alternativer Projekt-/Datenroot für eine vollständig verschobene Offline-Kopie
+
+|`OPENAI_API_KEY`
+|optionaler Schlüssel; wird nur bei explizitem Online-Opt-in benötigt
+
+|`TENK_OPENAI_ENV_FILE`
+|nur auf POSIX: absoluter Pfad zu einer privaten Secret-Datei; Standard ist
+`~/.config/10k-analyzer/openai.env`, Rechte `0600` sind erforderlich. Unter Windows
+wird ausschließlich `OPENAI_API_KEY` in der aktuellen Sitzung verwendet
+
+|`FULL_DATA_TESTS=1`
+|aktiviert den separaten Vollhash-Test über etwa 1,3 GB portable Shards
+
+|`PYTHONDONTWRITEBYTECODE=1`
+|verhindert `.pyc`-Dateien während eines sauberen Testlaufs
+|===

@@ -1,0 +1,26 @@
+{
+  "company": "Fictional Resilient Manufacturing Corp.",
+  "case_type": "fictional",
+  "as_of_date": "2019-03-01",
+  "fiscal_year": 2018,
+  "statement_date": "2018-12-31",
+  "financials": {
+    "current_assets": 2500,
+    "cost_of_goods_sold": 2700,
+    "depreciation_and_amortization": 100,
+    "ebitda": 700,
+    "inventory": 500,
+    "net_income": 450,
+    "total_receivables": 400,
+    "net_sales": 4500,
+    "total_assets": 5000,
+    "long_term_debt": 500,
+    "ebit": 600,
+    "gross_profit": 1800,
+    "current_liabilities": 800,
+    "retained_earnings": 2500,
+    "total_revenue": 4500,
+    "total_liabilities": 1500,
+    "operating_expenses": 1200
+  }
+}

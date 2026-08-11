@@ -1,0 +1,20 @@
+= AsciiDoc-Dokumentation
+
+Der Einstieg in die konsolidierte Projektdokumentation ist
+xref:index.adoc[index.adoc].
+
+Die Kapitel können einzeln mit Asciidoctor gerendert werden:
+
+[source,bash]
+----
+asciidoctor docs/asciidoc/index.adoc
+asciidoctor docs/asciidoc/insolvenzmodell.adoc
+----
+
+Alle Seiten gemeinsam nach `out/docs` rendern:
+
+[source,bash]
+----
+mkdir -p out/docs
+asciidoctor -D out/docs docs/asciidoc/*.adoc
+----

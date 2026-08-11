@@ -1,0 +1,432 @@
+= Installation und Bedienung
+:lang: de
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+xref:index.adoc[Zur Gesamtübersicht]
+
+== Voraussetzungen
+
+* Python 3.10 oder neuer
+* für Core und normales Scoring keine externen Python-Pakete
+* für aktuelles Training, Kalibrierung und tabellarische Aufbereitung das Extra
+  `.[ml]`
+* nach vorbereiteter Installation kein Internetzugang für Scoring oder Tests
+* ausreichend Speicherplatz nur dann, wenn die großen 10-K- oder SEC-Assets lokal
+  verarbeitet werden
+
+Das Repository muss nicht als Paket installiert werden. Alle Befehle laufen vom
+Projekt-Root über `analyzer.py` oder `python3 -m tenk_analyzer`.
+
+=== Standard- und optionales Forschungsprofil
+
+[cols="2,1,2,3",options="header"]
+|===
+|Profil |Python |Fremdpakete |Einsatz
+
+|Analyzer-Standard
+|3.10+
+|keine
+|Empfohlene Offline-Installation für Scoring, MD&A, SEC-/10-K-Verarbeitung und
+Core-Tests
+
+|ML-/Trainingsumgebung
+|exakt freigegebene Minor-Version ab 3.10
+|`.[ml]`: NumPy, pandas und scikit-learn samt vollständig gepinnten Transitiven
+|Aktuelles `pd train`, Kalibrierung, tabellarische Trainingsdatenaufbereitung und
+zugehörige Tests
+|===
+
+`pd score` lädt das fertige Modellartefakt und bleibt Standardbibliothek-only. Der
+aktuelle Trainingspfad verwendet dagegen das in `pyproject.toml` definierte Extra
+`ml`. Auf einem freigegebenen Entwicklungsrechner lautet der editierbare Aufruf
+`python -m pip install -e '.[ml]'`. Für den Bankrechner ist ein exakt gepinntes,
+gehashtes Wheelhouse erforderlich. Die historischen v1.0-/v1.1-PD-Archive bleiben
+unveränderte Standardbibliothek-Snapshots; ihre alten Root-Skripte benötigen das
+neue Extra nicht.
+
+Die vollständige Dependency-Matrix, Pflichttransitiven, Wheelhouse-Erzeugung,
+Hash-Locks und Offline-Abnahme stehen in
+link:../guides/nexus-offline-installation.de.md[Nexus- und Offline-Installation
+optionaler Python-Pakete]. Das Repository liefert bewusst keine allgemeingültige
+`requirements-nexus.lock`, da sie an Python-Minor-Version, Betriebssystem,
+Architektur und den freigegebenen Nexus-Snapshot gebunden sein muss.
+
+== Repository beziehen
+
+Der einfachste unveränderliche Download ist das GitHub-Release `v1.4.0`:
+
+[source,text]
+----
+10k-analyzer-v1.4.0-project.zip   Code, Modell, Training, Tests, Beispiele, Doku
+10k-analyzer-v1.4.0-offline.zip   dasselbe plus portables 10-K-Bundle
+----
+
+Zu jeder ZIP gehört ein gleichnamiges `.sha256`-Sidecar. Downloadlinks und
+PowerShell-/POSIX-Prüfbefehle stehen im Schnellstart der Root-`README.md` und in
+link:../guides/bank-transfer.de.md[Offline-Transfer auf den Bankrechner]. Beide
+Archive entpacken nach `10k-analyzer-v1.4.0/`.
+
+Alternativ kann die Entwicklungsquelle geklont werden:
+
+[source,bash]
+----
+git clone --branch agent/reorganize-project --single-branch \
+  https://github.com/TheoFrk/10k-analyzer.git
+cd 10k-analyzer
+python3 analyzer.py --help
+----
+
+Bis PR #4 gesondert freigegeben und gemergt ist, darf `main` nicht als aktueller
+Stand vorausgesetzt werden. Ein normaler Git-Clone oder GitHubs *Code -> Download
+ZIP* enthält keine ignorierte PD-Trainingsdatei und keine großen Release-Assets;
+dafür ist die versionierte Projekt- beziehungsweise Offline-ZIP vorgesehen. Das
+1,56-GB-SEC-Roharchiv bleibt ein separater Download, die rund 5-GB-Quelle ein
+Zenodo-Link.
+
+== Zentrale Befehle
+
+[cols="2,3",options="header"]
+|===
+|Befehl |Zweck
+
+|`layout migrate-data`
+|Alte lokale Datenpfade zunächst planen und optional konfliktfrei umbenennen
+
+|`files split`
+|Eine große Datei streamend in GitHub-Release-taugliche Teile mit SHA-256-Manifest zerlegen
+
+|`files verify`
+|Alle Teile sowie ihre rekonstruierte Gesamtprüfsumme gegen das Manifest prüfen
+
+|`files join`
+|Geprüfte Teile atomar wieder zur Originaldatei zusammensetzen
+
+|`10k config`
+|Konfiguration, erwartete Pfade und Forschungsparameter anzeigen
+
+|`10k inspect`
+|Eine große 10-K-JSON-Datei streamend inspizieren
+
+|`10k portable`
+|Zenodo-JSON verlustfrei in deterministische `jsonl.gz`-Shards konvertieren oder
+ein vorhandenes Bundle vollständig prüfen
+
+|`10k analyze`
+|Ein einzelnes 10-K-MD&A deterministisch und optional mit LLM-Evidenz analysieren
+
+|`sec events`
+|SEC-8-K-Kandidaten extrahieren, Dokumente spiegeln und Bundles offline prüfen
+
+|`pd download`
+|Die exakt gepinnte Autoren-CSV für Audit oder Neuaufbau laden
+
+|`pd training-file`
+|Die konsolidierte Trainingsdatei bauen, prüfen oder zusammenfassen
+
+|`pd train`
+|Das kalibrierte Insolvenzmodell reproduzieren; im aktuellen Checkout mit `.[ml]`
+
+|`pd score`
+|Eine 12M-Chapter-7/11-Insolvenz-PD berechnen und erklären
+
+|`demo probability`
+|Die ältere, vollständig synthetische Schnittstellendemo ausführen
+|===
+
+Details liefert jeder Befehl selbst:
+
+[source,bash]
+----
+python3 analyzer.py pd score --help
+python3 analyzer.py pd train --help
+python3 analyzer.py files split --help
+python3 analyzer.py files verify --help
+python3 analyzer.py files join --help
+python3 analyzer.py 10k analyze --help
+python3 analyzer.py 10k portable --help
+python3 analyzer.py sec events --help
+----
+
+== Insolvenz-PD berechnen
+
+=== Kompakte Anfrage: reales Apple-Beispiel
+
+[source,bash]
+----
+python3 analyzer.py pd score \
+  examples/pd_model/apple_2024_simple_request.json \
+  --human
+----
+
+Die erwartete PD beträgt rund `0,735 %`. Apple FY2024 ist eine reale
+SEC-Eingabe, liegt aber nach dem Testzeitraum 2015--2018. Die Ausgabe markiert den
+Fall deshalb als zeitlich außerhalb der Validierung. Das Beispiel verwendet das
+kompakte Format `simple_pd_v1`: Es braucht keine `schema_version` und keine
+verschachtelten Blöcke für Entity, Abschluss und Provenienz.
+
+=== Kompakter fiktionaler Schnelltest mit Teilwerten
+
+[source,bash]
+----
+python3 analyzer.py pd score \
+  examples/pd_model/fictional_quick_simple_request.json \
+  --human
+----
+
+Das nicht leere Objekt `financials` darf im kompakten Format nur die verfügbaren
+der 17 Finanzwerte enthalten. Fehlende Werte werden nicht geschätzt, sondern als
+`null` normalisiert, im Output unter `request_normalization` genannt und über die
+Datenqualitätsmerkmale sichtbar gemacht. Diese Funktion erleichtert einen
+Schnelltest, ersetzt aber keine vollständige Datenerhebung.
+
+Alle Eingabefelder, 28 Modellformeln und Normalisierungsregeln stehen in
+link:../../FEATURES_UND_LOGIK.md[FEATURES_UND_LOGIK.md].
+
+=== Vollständiges Audit-Schema
+
+Das bisherige geschlossene Schema bleibt unverändert verfügbar. Es ist sinnvoll,
+wenn Request-ID, normalisierte CIK, Währung, Einheit und Provenienz vollständig im
+Input festgehalten werden sollen:
+
+[source,bash]
+----
+python3 analyzer.py pd score \
+  examples/pd_model/apple_2024_request.json \
+  --human
+----
+
+Die kompakte und die vollständige Apple-Datei führen nach der Normalisierung zu
+derselben Modellrechnung. Nur der kompakte Lauf enthält zusätzlich den Block
+`request_normalization`.
+
+=== Fiktionale Erwartungswertfälle
+
+[source,bash]
+----
+python3 analyzer.py pd score examples/pd_model/fictional_resilient_simple_request.json --human
+python3 analyzer.py pd score examples/pd_model/fictional_stressed_request.json --human
+python3 analyzer.py pd score examples/pd_model/fictional_severe_request.json --human
+----
+
+[cols="2,1,1",options="header"]
+|===
+|Fall |Erwartete PD |Relative historische Klasse
+
+|Resilient
+|0,588 %
+|niedrig
+
+|Stressed
+|0,967 %
+|hoch
+
+|Severe
+|3,479 %
+|sehr hoch
+|===
+
+Die Klassen sind Quantile der Kalibrierungspopulation und keine Rating- oder
+Entscheidungsgrenzen.
+
+== MD&A-Textanalyse ausführen
+
+Reales Apple-FY2024-MD&A vollständig offline:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/apple_2024_request.json \
+  --human
+----
+
+Fiktionaler Vergleichsfall:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  --human
+----
+
+Maschinenlesbare JSON-Ausgabe entsteht ohne `--human`:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  > out/mda-result.json
+----
+
+Das Loughran-McDonald-Wörterbuch kann ausdrücklich gesetzt werden:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze request.json \
+  --lm-dictionary data/reference/loughran_mcdonald/Loughran-McDonald_MasterDictionary_1993-2025.csv
+----
+
+Der optionale OpenAI-Zweitleser ist ausschließlich mit explizitem Opt-in aktiv:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze \
+  examples/mda_analysis/fictional_layered_request.json \
+  --send-text-to-openai \
+  --human
+----
+
+[WARNING]
+====
+Mit `--send-text-to-openai` verlassen die ausgewählten Textpassagen den Rechner.
+Die Dokumentidentität und ihre Provenienz-Hashes bleiben lokal. Ohne diesen Schalter
+liest der Befehl keinen API-Schlüssel und führt keinen Provideraufruf aus.
+====
+
+Der Onlinevertrag ist fest auf `gpt-5.6-luna` begrenzt. Der Schlüssel kommt aus der
+Prozessvariable `OPENAI_API_KEY`. Nur auf POSIX ist alternativ
+`~/.config/10k-analyzer/openai.env` außerhalb des Projekts zulässig. Ein absoluter
+Alternativpfad ist dort über `TENK_OPENAI_ENV_FILE` möglich; die Datei benötigt
+Rechte `0600`. Unter Windows ist ausschließlich die Sitzungsvariable vorgesehen.
+Projektlokale `.env`- und `.env.local`-Dateien werden nicht gelesen.
+
+Eine vollständige Live-JSON-Ausgabe kann anschließend ohne Netz erneut geprüft
+werden:
+
+[source,bash]
+----
+python3 analyzer.py 10k analyze request.json \
+  --send-text-to-openai > out/live-result.json
+python3 analyzer.py 10k analyze request.json \
+  --llm-response out/live-result.json --human
+----
+
+Beim Replay werden Dokumenthash und Zitate gegen den lokal rekonstruierten Text neu
+validiert.
+
+== Portables 10-K-Bundle erzeugen
+
+Beide Zenodo-Quellen:
+
+[source,bash]
+----
+python3 analyzer.py 10k portable convert \
+  --sources A B \
+  --firm-years data/raw/10k/zenodo-17121948/firm_years.json \
+  --firm-years-labels data/raw/10k/zenodo-17121948/firm_years_labels.json \
+  --output-dir data/processed/10k/portable_full \
+  --verify-after
+----
+
+Nur die große Haupt-JSON:
+
+[source,bash]
+----
+python3 analyzer.py 10k portable convert \
+  --json-only \
+  --firm-years data/raw/10k/zenodo-17121948/firm_years.json \
+  --output-dir data/processed/10k/portable_a_only \
+  --verify-after
+----
+
+Die Konvertierung arbeitet streamend. `--resume` setzt einen kontrolliert
+abgebrochenen Lauf fort, ohne bereits bestätigte Shards neu zu schreiben.
+
+== Modell reproduzieren
+
+Im aktuellen Checkout zuerst das ML-Extra installieren. Auf einem Rechner mit
+freigegebenem Paketindex:
+
+[source,bash]
+----
+python3 -m venv .venv-ml
+. .venv-ml/bin/activate
+python3 -m pip install -e '.[ml]'
+----
+
+Für einen Bankrechner ohne Paketindex wird dieselbe editierbare Installation aus
+dem geprüften Nexus-Wheelhouse vorgenommen; siehe
+link:../guides/nexus-offline-installation.de.md[Nexus- und Offline-Installation].
+
+[source,bash]
+----
+python3 analyzer.py pd training-file verify \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+
+python3 analyzer.py pd training-file summary \
+  data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
+
+python3 analyzer.py pd train \
+  --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
+  --output reproduced_model.json
+
+shasum -a 256 reproduced_model.json
+----
+
+Der folgende Hash gehört ausschließlich zum unveränderten, veröffentlichten
+v1-Scoringartefakt:
+
+[source,text]
+----
+c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895
+----
+
+Ein aktueller ML-Rebuild protokolliert zusätzlich die Versionen von NumPy, pandas
+und scikit-learn und ist deshalb nicht auf Byteidentität mit dem historischen
+v1-JSON ausgelegt. Er wird innerhalb des freigegebenen Dependency-Locks auf
+numerische Parität und Backend-Metadaten geprüft. `reproduced_model.json` darf das
+veröffentlichte Standardartefakt nicht ohne eigenen Releaseprozess ersetzen.
+
+== Windows und Bankrechner
+
+Die zentralen Aufrufe funktionieren unter PowerShell mit `py -3`:
+
+[source,powershell]
+----
+py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_simple_request.json --human
+py -3 .\analyzer.py pd score .\examples\pd_model\fictional_quick_simple_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human
+----
+
+Diese vier Core-Aufrufe benötigen kein ML-Extra. Nach der Offline-Installation von
+`.[ml]` läuft die vollständige Suite über die zugehörige Umgebung:
+
+[source,powershell]
+----
+$MLPython = '.\.venv-ml\Scripts\python.exe'
+& $MLPython -m unittest discover -s .\tests -v
+----
+
+Vor dem Entpacken eines Release-ZIPs werden ZIP und `.sha256`-Sidecar verglichen:
+
+[source,powershell]
+----
+Get-FileHash .\bankruptcy_pd_offline_v1.1.0.zip -Algorithm SHA256
+Get-Content .\bankruptcy_pd_offline_v1.1.0.zip.sha256
+----
+
+Die Hexwerte müssen exakt übereinstimmen. Auf dem Bankrechner sind ausschließlich
+freigegebene Transferkanäle zu verwenden. Private Cloud, private E-Mail oder eine
+Umgehung von DLP-Regeln sind keine zulässigen Transferwege.
+
+Für Core und Scoring ist weiterhin kein Paketdownload erforderlich. Für aktuelles
+Training und Kalibrierung wird `.[ml]` getrennt als gehashtes Binär-Wheelhouse
+vorbereitet. Die Drittanbieter-Wheels werden ausschließlich mit `--no-index`,
+`--only-binary=:all:` und `--require-hashes` installiert; danach wird der separat
+gehashte Repository-Checkout offline mit
+`--no-deps --no-build-isolation -e '.[ml]'` eingebunden. TensorFlow und PyTorch
+gehören nicht dazu: Der Trainingspfad verwendet klassisches tabellarisches ML, und
+deren große plattform- beziehungsweise GPU-spezifische Abhängigkeiten würden die
+Offline-Freigabe ohne funktionalen Nutzen erweitern.
+
+== Aktueller Checkout und historische Archive
+
+Die Releases `data-2026-08-07`, `pd-model-v1.0.0` und `pd-model-v1.1.0` sind
+unveränderliche Snapshots. Ihre internen Root-Skripte und flachen Datenpfade bleiben
+für genau diese Archive gültig. Diese AsciiDoc-Dokumentation beschreibt dagegen das
+aktuelle Layout mit `analyzer.py`, `tenk_analyzer/`, `data/training/pd/` und
+`models/pd/`.
