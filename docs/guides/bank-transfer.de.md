@@ -9,55 +9,47 @@
 
 ## Empfohlener Weg für den aktuellen Code
 
-Die neuen MD&A-Funktionen, die reale Apple-FY2024-Anfrage und die drei fiktionalen
-Fälle stehen im aktuellen Repository und nicht in den unveränderlichen alten
-Release-ZIPs. Auf einem für GitHub freigegebenen Rechner:
+Die neuen MD&A-Funktionen, die reale Apple-FY2024-Anfrage, die fiktionalen Fälle und
+die aktuelle PD-Trainingsdatei stehen im Release
+[`v1.4.0`](https://github.com/TheoFrk/10k-analyzer/releases/tag/v1.4.0):
 
-1. Den Branch
-   [`agent/reorganize-project`](https://github.com/TheoFrk/10k-analyzer/tree/agent/reorganize-project)
-   öffnen und **Code → Download ZIP** wählen
-   oder genau diesen Branch klonen. Bis PR #4 gesondert freigegeben und gemergt ist,
-   darf nicht stillschweigend `main` verwendet werden.
-2. Die heruntergeladene Datei der Einfachheit halber in
-   `10k-analyzer-current.zip` umbenennen.
-3. Für die tatsächlich heruntergeladene ZIP lokal einen SHA-256-Wert erzeugen.
-4. Repository-ZIP und selbst erzeugten Hash über einen bankseitig freigegebenen
-   Kanal gemeinsam übertragen.
-5. Den Hash auf dem Bankrechner vor dem Entpacken erneut berechnen und vergleichen.
+1. Für Code, Modell, Training, Tests, Beispiele und Dokumentation
+   `10k-analyzer-v1.4.0-project.zip` samt `.sha256` herunterladen.
+2. Werden zusätzlich die portablen 10-K-Shards benötigt, stattdessen
+   `10k-analyzer-v1.4.0-offline.zip` samt `.sha256` herunterladen.
+3. ZIP und Sidecar über einen bankseitig freigegebenen Kanal gemeinsam übertragen.
+4. Den Hash auf dem Bankrechner vor dem Entpacken prüfen.
 
-macOS/Linux auf dem Quellrechner nach dem oben beschriebenen Umbenennen:
+macOS/Linux im Downloadordner:
 
 ```bash
-shasum -a 256 10k-analyzer-current.zip > 10k-analyzer-current.zip.sha256
+shasum -a 256 -c 10k-analyzer-v1.4.0-project.zip.sha256
 ```
 
-Windows/PowerShell auf dem Quellrechner erzeugt den Sidecar:
+Windows/PowerShell vergleicht den veröffentlichten Sidecar mit der ZIP:
 
 ```powershell
-(Get-FileHash .\10k-analyzer-current.zip -Algorithm SHA256).Hash | Set-Content .\10k-analyzer-current.zip.sha256 -Encoding ascii
+$Expected = (Get-Content .\10k-analyzer-v1.4.0-project.zip.sha256).Split()[0]
+$Actual = (Get-FileHash .\10k-analyzer-v1.4.0-project.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($Actual -ne $Expected) { throw "SHA-256 stimmt nicht" }
 ```
 
-Auf dem Zielrechner werden beide Werte angezeigt:
-
-```powershell
-(Get-FileHash .\10k-analyzer-current.zip -Algorithm SHA256).Hash
-Get-Content .\10k-analyzer-current.zip.sha256
-```
-
-Der vom Quellrechner notierte Hexwert und der neu berechnete Zielwert müssen exakt
-übereinstimmen. Ein Branch-ZIP ist ein aktueller Code-Transport und kein
-unveränderliches Release-Asset; deshalb wird der Hash erst nach dem Download erzeugt.
-Für diese Dokumentationsfassung wird bewusst kein neues Release-ZIP gebaut und
-keines der alten Archive verändert.
+Bei der Offline-ZIP werden in denselben Befehlen beide Vorkommen von `project` durch
+`offline` ersetzt. Das Release ist unveränderlich; der Branch
+`agent/reorganize-project` / PR #4 bleibt bis zum freigegebenen Merge lediglich die
+Entwicklungsquelle. Die alten Releases werden nicht verändert.
 
 Danach unter PowerShell:
 
 ```powershell
-Expand-Archive .\10k-analyzer-current.zip .\10k-analyzer-current
-Set-Location (Get-ChildItem .\10k-analyzer-current -Directory | Select-Object -First 1).FullName
-py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
-py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human
-py -3 -m unittest discover -s .\tests\mda -v
+Expand-Archive .\10k-analyzer-v1.4.0-project.zip . -Force
+Set-Location .\10k-analyzer-v1.4.0
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[ml]"
+python .\analyzer.py pd score .\examples\pd_model\apple_2024_simple_request.json --human
+python .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
+python -m unittest discover -s .\tests -q
 ```
 
 Diese Befehle laufen ohne EDGAR, OpenAI-Verbindung oder API-Schlüssel. Der optionale
@@ -67,11 +59,11 @@ Unter Windows wird er dann ausschließlich als temporäre Sitzungsvariable geset
 und anschließend mit `Remove-Item Env:OPENAI_API_KEY` entfernt; eine lokale
 Secret-Datei im Projekt ist nicht vorgesehen.
 
-Große Daten sind nicht Bestandteil des Repository-ZIPs. Falls benötigt, werden die
-unten beschriebenen unveränderten Release-Assets zusätzlich übertragen und nach
-ihren veröffentlichten Sidecars geprüft. So muss die rund 5-GB-Zenodo-Rohdatei nicht
-erneut auf den Bankrechner; für neue Konvertierungen genügt auch die bereits lokal
-vorhandene Quelle und der weiter unten dokumentierte `--json-only`-Pfad.
+Die Offline-ZIP enthält das portable 10-K-Bundle, aber nicht zusätzlich das
+1,56-GB-SEC-Roharchiv. Dieses bleibt ein eigener GitHub-Download. Die rund
+5-GB-Zenodo-Rohdatei muss nicht auf den Bankrechner; für neue Konvertierungen genügt
+auch eine bereits lokal vorhandene Quelle und der weiter unten dokumentierte
+`--json-only`-Pfad.
 
 ### Eigene große Datei als geprüfte Release-Teile
 

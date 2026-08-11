@@ -558,6 +558,24 @@ Architektur und den freigegebenen Nexus-Snapshot gebunden sein muss.</p>
 <div class="sect1">
 <h2 id="_repository_beziehen">2. Repository beziehen</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>Der einfachste unveränderliche Download ist das GitHub-Release <code>v1.4.0</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">10k-analyzer-v1.4.0-project.zip   Code, Modell, Training, Tests, Beispiele, Doku
+10k-analyzer-v1.4.0-offline.zip   dasselbe plus portables 10-K-Bundle</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Zu jeder ZIP gehört ein gleichnamiges <code>.sha256</code>-Sidecar. Downloadlinks und
+PowerShell-/POSIX-Prüfbefehle stehen im Schnellstart der Root-<code>README.md</code> und in
+<a href="../guides/bank-transfer.de.md">Offline-Transfer auf den Bankrechner</a>. Beide
+Archive entpacken nach <code>10k-analyzer-v1.4.0/</code>.</p>
+</div>
+<div class="paragraph">
+<p>Alternativ kann die Entwicklungsquelle geklont werden:</p>
+</div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">git clone --branch agent/reorganize-project --single-branch \
@@ -567,18 +585,12 @@ python3 analyzer.py --help</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Alternativ kann auf einem freigegebenen Rechner das GitHub-Repository als ZIP
-bezogen werden; vorher ist ebenfalls <code>agent/reorganize-project</code> auszuwählen. Bis PR
-#4 gesondert freigegeben und gemergt ist, darf <code>main</code> nicht als aktueller Stand
-vorausgesetzt werden. Große Daten liegen in versionierten Release-Assets und werden
-nicht durch den normalen Git-Clone übertragen.</p>
-</div>
-<div class="paragraph">
-<p>Für einen Banktransfer wird der SHA-256-Wert der tatsächlich heruntergeladenen
-Repository-ZIP auf dem Quellrechner erzeugt und auf dem Ziel erneut verglichen. Das
-Branch-ZIP ist ein aktueller Code-Transport, kein unveränderliches Release-Asset.
-Historische Daten-/PD-Archive werden nicht verändert; für diese Fassung wird kein
-neues Release-ZIP gebaut.</p>
+<p>Bis PR #4 gesondert freigegeben und gemergt ist, darf <code>main</code> nicht als aktueller
+Stand vorausgesetzt werden. Ein normaler Git-Clone oder GitHubs <strong>Code &#8594; Download
+ZIP</strong> enthält keine ignorierte PD-Trainingsdatei und keine großen Release-Assets;
+dafür ist die versionierte Projekt- beziehungsweise Offline-ZIP vorgesehen. Das
+1,56-GB-SEC-Roharchiv bleibt ein separater Download, die rund 5-GB-Quelle ein
+Zenodo-Link.</p>
 </div>
 </div>
 </div>
@@ -1028,7 +1040,7 @@ aktuelle Layout mit <code>analyzer.py</code>, <code>tenk_analyzer/</code>, <code
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-08-11 12:03:01 +0200
+Last updated 2026-08-11 12:19:21 +0200
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

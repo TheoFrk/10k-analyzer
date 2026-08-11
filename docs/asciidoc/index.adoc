@@ -119,8 +119,10 @@ Kalibrierung und die vollständige Testsuite benötigen das Extra `.[ml]`; Insta
 und Offline-Wheelhouse stehen in
 link:../guides/nexus-offline-installation.de.md[der Nexus-Anleitung].
 
-Die aktuelle MD&A-Erweiterung wird über den Repository-Checkout oder GitHubs
-*Code -> Download ZIP* vom Branch `agent/reorganize-project` / PR #4 verteilt.
+Der vollständige aktuelle Stand wird im GitHub-Release `v1.4.0` als kleine
+Projekt-ZIP mit PD-Trainingsdatei sowie als große Offline-ZIP mit portablem
+10-K-Bundle verteilt. Beide Archive besitzen ein SHA-256-Sidecar. Der Branch
+`agent/reorganize-project` / PR #4 bleibt die zugehörige Entwicklungsquelle;
 `main` gilt erst nach einem gesondert freigegebenen Merge als aktuell. Historische
 große Release-Archive bleiben unverändert; siehe
 link:../releases/mda-analysis-v1.0.0.de.md[MD&A-Einzelfilinganalyse v1.0.0].

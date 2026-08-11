@@ -13,6 +13,116 @@ SEC-8-K-Meldungen.
 > Trigger enthalten kann. Kein Bestandteil ist für automatische Kreditentscheidungen
 > freigegeben.
 
+## Schnellstart mit der vollständigen Projekt-ZIP
+
+Für einen neuen Rechner ist dieses Release-Paket der einfachste Einstieg:
+
+- [10k-analyzer-v1.4.0-project.zip](https://github.com/TheoFrk/10k-analyzer/releases/download/v1.4.0/10k-analyzer-v1.4.0-project.zip)
+- [zugehörige SHA-256-Datei](https://github.com/TheoFrk/10k-analyzer/releases/download/v1.4.0/10k-analyzer-v1.4.0-project.zip.sha256)
+- optional mit portablen 10-K-Daten:
+  [10k-analyzer-v1.4.0-offline.zip](https://github.com/TheoFrk/10k-analyzer/releases/download/v1.4.0/10k-analyzer-v1.4.0-offline.zip)
+  und [SHA-256](https://github.com/TheoFrk/10k-analyzer/releases/download/v1.4.0/10k-analyzer-v1.4.0-offline.zip.sha256)
+
+Die kleine Projekt-ZIP enthält den aktuellen Code, Modellartefakte, Tests,
+Dokumentation, Apple- und Fiktionsbeispiele sowie die geprüfte
+7-MB-PD-Trainingsdatei. Die große Offline-ZIP enthält zusätzlich das portable
+10-K-Bundle. Das 1,56-GB-SEC-Roharchiv und die rund 5 GB großen Zenodo-Rohdateien
+bleiben separate Downloads, damit kein GitHub-Asset die 2-GB-Grenze überschreitet.
+
+### Windows/PowerShell
+
+Beide Dateien in denselben Ordner herunterladen und dort ausführen:
+
+```powershell
+$Expected = (Get-Content .\10k-analyzer-v1.4.0-project.zip.sha256).Split()[0]
+$Actual = (Get-FileHash .\10k-analyzer-v1.4.0-project.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($Actual -ne $Expected) { throw "SHA-256 stimmt nicht" }
+
+Expand-Archive .\10k-analyzer-v1.4.0-project.zip -DestinationPath . -Force
+Set-Location .\10k-analyzer-v1.4.0
+
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[ml]"
+python -m pip check
+python .\analyzer.py pd score .\examples\pd_model\apple_2024_simple_request.json --human
+```
+
+`pip` verwendet dabei das auf dem Bankrechner konfigurierte Sonatype-Nexus-
+Repository. Für `.[ml]` werden NumPy, pandas und scikit-learn samt vorhandenen
+Transitiven installiert; TensorFlow und PyTorch werden von diesem Projekt nicht
+benötigt.
+
+### macOS/Linux
+
+```bash
+shasum -a 256 -c 10k-analyzer-v1.4.0-project.zip.sha256
+unzip 10k-analyzer-v1.4.0-project.zip
+cd 10k-analyzer-v1.4.0
+
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[ml]'
+python -m pip check
+python analyzer.py pd score examples/pd_model/apple_2024_simple_request.json --human
+```
+
+Wenn nur vorhandene Fälle bewertet oder MD&A-Texte offline untersucht werden,
+genügt sogar die Standardbibliothek ohne Installation. Die editierbare Installation
+ist trotzdem empfohlen, weil damit Training und die vollständige Testsuite sofort
+verfügbar sind.
+
+### Installation prüfen
+
+```bash
+python analyzer.py --help
+python analyzer.py pd score examples/pd_model/fictional_quick_simple_request.json --human
+python -m unittest discover -s tests -q
+```
+
+Erwartet werden beim Apple-Beispiel `0,73 %` und beim kompakten fiktionalen Fall
+`0,88 %`. Der zweite Fall weist sechs fehlende Finanzwerte offen aus. In der
+vollständigen lokalen Abnahme liefen 284 Tests; davon wurde nur der optionale
+Vollhash-Test des rund 1,3-GB-Archivs übersprungen. In der kleinen Projekt-ZIP
+werden zusätzliche Tests für bewusst nicht enthaltene große Roh-/Korpusdateien als
+`skipped` gemeldet; entscheidend ist, dass der Lauf mit `OK` statt `FAILED` endet.
+
+### Häufigste Befehle
+
+| Aufgabe | Befehl |
+|---|---|
+| Apple-PD verständlich anzeigen | `python analyzer.py pd score examples/pd_model/apple_2024_simple_request.json --human` |
+| Fiktionalen Schnellfall prüfen | `python analyzer.py pd score examples/pd_model/fictional_quick_simple_request.json --human` |
+| Maschinenlesbares PD-JSON erzeugen | `python analyzer.py pd score examples/pd_model/apple_2024_simple_request.json > apple_pd.json` |
+| Apple-MD&A offline analysieren | `python analyzer.py 10k analyze examples/mda_analysis/apple_2024_request.json --human` |
+| Fiktionalen verschachtelten Text prüfen | `python analyzer.py 10k analyze examples/mda_analysis/fictional_layered_request.json --human` |
+| Trainingsdatei verifizieren | `python analyzer.py pd training-file verify data/training/pd/bankruptcy_pd_training_v1.jsonl.gz` |
+| Modell reproduzieren | `python analyzer.py pd train --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz --output reproduced_model.json` |
+| Alle Befehle anzeigen | `python analyzer.py --help` |
+
+Für einen eigenen realen Fall wird
+`examples/pd_model/apple_2024_simple_request.json` kopiert. Anschließend werden
+Unternehmen, Stichtage, CIK, SEC-10-K-URL und die 17 Finanzwerte ersetzt. Für einen
+rein fiktionalen Test ist
+`examples/pd_model/fictional_quick_simple_request.json` die kürzeste Vorlage.
+Fehlende Werte dürfen weggelassen werden, werden aber weder geschätzt noch verborgen.
+Ohne `--human` entsteht immer die vollständige auditierbare JSON-Antwort.
+
+```powershell
+Copy-Item .\examples\pd_model\apple_2024_simple_request.json .\mein_unternehmen.json
+python .\analyzer.py pd score .\mein_unternehmen.json --human
+```
+
+```bash
+cp examples/pd_model/apple_2024_simple_request.json mein_unternehmen.json
+python analyzer.py pd score mein_unternehmen.json --human
+```
+
+Vor dem zweiten Befehl wird die kopierte JSON-Datei mit einem Texteditor angepasst.
+Alle Beträge stehen in USD Millionen; Datumswerte verwenden `YYYY-MM-DD`. Die genaue
+Liste und Bedeutung sämtlicher Felder steht in
+[`FEATURES_UND_LOGIK.md`](FEATURES_UND_LOGIK.md).
+
 ## Was ist enthalten?
 
 - Verlustfreie Konvertierung der rund 5,6 GB großen Zenodo-JSON-Quellen in 98
@@ -27,8 +137,8 @@ SEC-8-K-Meldungen.
 - Eine einzelne, deterministische und komprimierte PD-Trainingsdatei mit Rohwerten,
   leakage-sicherem Ziel, Zeitsplit, Provenienz und Lizenzangaben für den Offline-
   Rechner.
-- Reale Apple-FY2024-Anfragen sowie drei fiktionale Erwartungswertfälle jeweils für
-  die Insolvenz-PD und die getrennte MD&A-Textanalyse.
+- Reale Apple-FY2024-Anfragen, vier fiktionale PD-Fälle und drei getrennte
+  fiktionale MD&A-Textprofile mit festen Erwartungswerten.
 - Ein flaches, vereinfachtes PD-Anfrageformat mit nachvollziehbaren Defaults; das
   bisherige strikte, vollständig verschachtelte Schema bleibt kompatibel.
 - Reproduzierbare Einzelfiling-MD&A-Merkmale A–D mit Satzstruktur- und
@@ -62,18 +172,24 @@ Zielgrößen mit unterschiedlichen Populationen und Labeldefinitionen. Die einze
 Trainingsdatei bündelt deshalb nur alle für **das Insolvenz-PD-Target** benötigten
 Beobachtungen und Metadaten. Andere Projektquellen werden nicht hineingemischt.
 
+<a id="downloads"></a>
+
 ## Downloads
 
-Den **aktuellen Code**, die Apple-MD&A-Anfrage und die drei fiktionalen
-MD&A-Testfälle bezieht man über
-[`TheoFrk/10k-analyzer`](https://github.com/TheoFrk/10k-analyzer) mit
-**Code → Download ZIP** oder per `git clone`. Bis zu einem gesondert freigegebenen
-Merge liegt dieser Stand auf
+Die oben verlinkten Archive im
+[`v1.4.0`-Release](https://github.com/TheoFrk/10k-analyzer/releases/tag/v1.4.0)
+sind der empfohlene, unveränderliche Code-/Modell-/Trainingsstand. GitHubs Schaltfläche
+**Code → Download ZIP** oder ein `git clone` liefern dagegen nur die in Git
+versionierten Dateien; die bewusst nicht eingecheckte Trainingsdatei muss dann aus
+dem Release `pd-model-v1.1.0` ergänzt werden. Der aktuelle Entwicklungsstand liegt
+bis zur gesonderten Freigabe weiterhin auf
 [`agent/reorganize-project`](https://github.com/TheoFrk/10k-analyzer/tree/agent/reorganize-project)
-in PR #4; `main` darf nicht
-als bereits aktualisiert vorausgesetzt werden. Vor dem Transfer auf den Bankrechner
-wird der Hash der tatsächlich heruntergeladenen Repository-ZIP lokal erzeugt und am
-Ziel verglichen. Es wird für diese Änderung bewusst kein neues Release-ZIP gebaut.
+in Draft-PR #4 und noch nicht auf `main`.
+
+| Aktuelles v1.4.0-Paket | Inhalt |
+|---|---|
+| [`10k-analyzer-v1.4.0-project.zip`](https://github.com/TheoFrk/10k-analyzer/releases/download/v1.4.0/10k-analyzer-v1.4.0-project.zip) | Code, Modell, Training, Tests, Beispiele und Dokumentation; empfohlener kleiner Einstieg |
+| [`10k-analyzer-v1.4.0-offline.zip`](https://github.com/TheoFrk/10k-analyzer/releases/download/v1.4.0/10k-analyzer-v1.4.0-offline.zip) | Dasselbe Projekt plus vollständiges portables 10-K-Bundle für den Offline-Rechner |
 
 Die folgenden großen Release-Assets bleiben unveränderte historische Snapshots. Sie
 werden bei Bedarf zusätzlich zum aktuellen Repository übertragen; insbesondere
@@ -320,6 +436,17 @@ solchen Sonderfall muss `TENK_ANALYZER_HOME` auf den geprüften Checkout zeigen.
 python3 analyzer.py pd train \
   --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
   --output reproduced_model.json
+```
+
+Ein selbst erzeugtes Forschungsartefakt ist absichtlich nicht das fest gepinnte
+Release-Modell. Es muss beim Scoring daher ausdrücklich freigegeben werden:
+
+```bash
+python3 analyzer.py pd score \
+  examples/pd_model/apple_2024_simple_request.json \
+  --model reproduced_model.json \
+  --allow-custom-model \
+  --human
 ```
 
 Die Trainingsdatei lässt sich unabhängig vom Training strikt prüfen und knapp

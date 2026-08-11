@@ -57,6 +57,21 @@ Architektur und den freigegebenen Nexus-Snapshot gebunden sein muss.
 
 == Repository beziehen
 
+Der einfachste unveränderliche Download ist das GitHub-Release `v1.4.0`:
+
+[source,text]
+----
+10k-analyzer-v1.4.0-project.zip   Code, Modell, Training, Tests, Beispiele, Doku
+10k-analyzer-v1.4.0-offline.zip   dasselbe plus portables 10-K-Bundle
+----
+
+Zu jeder ZIP gehört ein gleichnamiges `.sha256`-Sidecar. Downloadlinks und
+PowerShell-/POSIX-Prüfbefehle stehen im Schnellstart der Root-`README.md` und in
+link:../guides/bank-transfer.de.md[Offline-Transfer auf den Bankrechner]. Beide
+Archive entpacken nach `10k-analyzer-v1.4.0/`.
+
+Alternativ kann die Entwicklungsquelle geklont werden:
+
 [source,bash]
 ----
 git clone --branch agent/reorganize-project --single-branch \
@@ -65,17 +80,12 @@ cd 10k-analyzer
 python3 analyzer.py --help
 ----
 
-Alternativ kann auf einem freigegebenen Rechner das GitHub-Repository als ZIP
-bezogen werden; vorher ist ebenfalls `agent/reorganize-project` auszuwählen. Bis PR
-#4 gesondert freigegeben und gemergt ist, darf `main` nicht als aktueller Stand
-vorausgesetzt werden. Große Daten liegen in versionierten Release-Assets und werden
-nicht durch den normalen Git-Clone übertragen.
-
-Für einen Banktransfer wird der SHA-256-Wert der tatsächlich heruntergeladenen
-Repository-ZIP auf dem Quellrechner erzeugt und auf dem Ziel erneut verglichen. Das
-Branch-ZIP ist ein aktueller Code-Transport, kein unveränderliches Release-Asset.
-Historische Daten-/PD-Archive werden nicht verändert; für diese Fassung wird kein
-neues Release-ZIP gebaut.
+Bis PR #4 gesondert freigegeben und gemergt ist, darf `main` nicht als aktueller
+Stand vorausgesetzt werden. Ein normaler Git-Clone oder GitHubs *Code -> Download
+ZIP* enthält keine ignorierte PD-Trainingsdatei und keine großen Release-Assets;
+dafür ist die versionierte Projekt- beziehungsweise Offline-ZIP vorgesehen. Das
+1,56-GB-SEC-Roharchiv bleibt ein separater Download, die rund 5-GB-Quelle ein
+Zenodo-Link.
 
 == Zentrale Befehle
 

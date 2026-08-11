@@ -245,9 +245,10 @@ Befehle. Die Dateien unter `docs/releases/` dokumentieren genau diesen historisc
 Stand. Eine künftige Paketversion mit neuem Layout benötigt einen neuen Tag, neue
 Assets und neue Hashes.
 
-Die aktuelle MD&A-Erweiterung wird bis zu einem eigenen Paket ausschließlich über
-den Branch `agent/reorganize-project` / PR #4 beziehungsweise GitHubs
-**Code → Download ZIP** von diesem Branch verteilt. `main` gilt erst nach einem
-gesondert freigegebenen Merge als aktuell. Die Erweiterung verändert kein
-historisches Release-Asset. Der dokumentierte Stand steht in
+Das aktuelle Layout wird im Release `v1.4.0` als kleine Projekt-ZIP mit
+PD-Trainingsdatei und als große Offline-ZIP mit portablem 10-K-Bundle verteilt.
+Beide Archive besitzen eigene SHA-256-Sidecars. Der Branch
+`agent/reorganize-project` / PR #4 bleibt bis zum gesondert freigegebenen Merge die
+Entwicklungsquelle; `main` ist vorher nicht als aktuell vorauszusetzen. Historische
+Release-Assets werden nicht verändert. Ihr dokumentierter Stand bleibt unter
 [`../releases/mda-analysis-v1.0.0.de.md`](../releases/mda-analysis-v1.0.0.de.md).
