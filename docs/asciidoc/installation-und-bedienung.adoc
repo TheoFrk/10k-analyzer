@@ -11,13 +11,49 @@ xref:index.adoc[Zur Gesamtübersicht]
 == Voraussetzungen
 
 * Python 3.10 oder neuer
-* keine externen Python-Pakete
-* für das normale Scoring und die Tests kein Internetzugang
+* für Core und normales Scoring keine externen Python-Pakete
+* für aktuelles Training, Kalibrierung und tabellarische Aufbereitung das Extra
+  `.[ml]`
+* nach vorbereiteter Installation kein Internetzugang für Scoring oder Tests
 * ausreichend Speicherplatz nur dann, wenn die großen 10-K- oder SEC-Assets lokal
   verarbeitet werden
 
 Das Repository muss nicht als Paket installiert werden. Alle Befehle laufen vom
 Projekt-Root über `analyzer.py` oder `python3 -m tenk_analyzer`.
+
+=== Standard- und optionales Forschungsprofil
+
+[cols="2,1,2,3",options="header"]
+|===
+|Profil |Python |Fremdpakete |Einsatz
+
+|Analyzer-Standard
+|3.10+
+|keine
+|Empfohlene Offline-Installation für Scoring, MD&A, SEC-/10-K-Verarbeitung und
+Core-Tests
+
+|ML-/Trainingsumgebung
+|exakt freigegebene Minor-Version ab 3.10
+|`.[ml]`: NumPy, pandas und scikit-learn samt vollständig gepinnten Transitiven
+|Aktuelles `pd train`, Kalibrierung, tabellarische Trainingsdatenaufbereitung und
+zugehörige Tests
+|===
+
+`pd score` lädt das fertige Modellartefakt und bleibt Standardbibliothek-only. Der
+aktuelle Trainingspfad verwendet dagegen das in `pyproject.toml` definierte Extra
+`ml`. Auf einem freigegebenen Entwicklungsrechner lautet der editierbare Aufruf
+`python -m pip install -e '.[ml]'`. Für den Bankrechner ist ein exakt gepinntes,
+gehashtes Wheelhouse erforderlich. Die historischen v1.0-/v1.1-PD-Archive bleiben
+unveränderte Standardbibliothek-Snapshots; ihre alten Root-Skripte benötigen das
+neue Extra nicht.
+
+Die vollständige Dependency-Matrix, Pflichttransitiven, Wheelhouse-Erzeugung,
+Hash-Locks und Offline-Abnahme stehen in
+link:../guides/nexus-offline-installation.de.md[Nexus- und Offline-Installation
+optionaler Python-Pakete]. Das Repository liefert bewusst keine allgemeingültige
+`requirements-nexus.lock`, da sie an Python-Minor-Version, Betriebssystem,
+Architektur und den freigegebenen Nexus-Snapshot gebunden sein muss.
 
 == Repository beziehen
 
@@ -50,6 +86,15 @@ neues Release-ZIP gebaut.
 |`layout migrate-data`
 |Alte lokale Datenpfade zunächst planen und optional konfliktfrei umbenennen
 
+|`files split`
+|Eine große Datei streamend in GitHub-Release-taugliche Teile mit SHA-256-Manifest zerlegen
+
+|`files verify`
+|Alle Teile sowie ihre rekonstruierte Gesamtprüfsumme gegen das Manifest prüfen
+
+|`files join`
+|Geprüfte Teile atomar wieder zur Originaldatei zusammensetzen
+
 |`10k config`
 |Konfiguration, erwartete Pfade und Forschungsparameter anzeigen
 
@@ -73,7 +118,7 @@ ein vorhandenes Bundle vollständig prüfen
 |Die konsolidierte Trainingsdatei bauen, prüfen oder zusammenfassen
 
 |`pd train`
-|Das kalibrierte Insolvenzmodell reproduzieren
+|Das kalibrierte Insolvenzmodell reproduzieren; im aktuellen Checkout mit `.[ml]`
 
 |`pd score`
 |Eine 12M-Chapter-7/11-Insolvenz-PD berechnen und erklären
@@ -88,6 +133,9 @@ Details liefert jeder Befehl selbst:
 ----
 python3 analyzer.py pd score --help
 python3 analyzer.py pd train --help
+python3 analyzer.py files split --help
+python3 analyzer.py files verify --help
+python3 analyzer.py files join --help
 python3 analyzer.py 10k analyze --help
 python3 analyzer.py 10k portable --help
 python3 analyzer.py sec events --help
@@ -95,7 +143,44 @@ python3 analyzer.py sec events --help
 
 == Insolvenz-PD berechnen
 
-=== Reales Apple-Beispiel
+=== Kompakte Anfrage: reales Apple-Beispiel
+
+[source,bash]
+----
+python3 analyzer.py pd score \
+  examples/pd_model/apple_2024_simple_request.json \
+  --human
+----
+
+Die erwartete PD beträgt rund `0,735 %`. Apple FY2024 ist eine reale
+SEC-Eingabe, liegt aber nach dem Testzeitraum 2015--2018. Die Ausgabe markiert den
+Fall deshalb als zeitlich außerhalb der Validierung. Das Beispiel verwendet das
+kompakte Format `simple_pd_v1`: Es braucht keine `schema_version` und keine
+verschachtelten Blöcke für Entity, Abschluss und Provenienz.
+
+=== Kompakter fiktionaler Schnelltest mit Teilwerten
+
+[source,bash]
+----
+python3 analyzer.py pd score \
+  examples/pd_model/fictional_quick_simple_request.json \
+  --human
+----
+
+Das nicht leere Objekt `financials` darf im kompakten Format nur die verfügbaren
+der 17 Finanzwerte enthalten. Fehlende Werte werden nicht geschätzt, sondern als
+`null` normalisiert, im Output unter `request_normalization` genannt und über die
+Datenqualitätsmerkmale sichtbar gemacht. Diese Funktion erleichtert einen
+Schnelltest, ersetzt aber keine vollständige Datenerhebung.
+
+Alle Eingabefelder, 28 Modellformeln und Normalisierungsregeln stehen in
+link:../../FEATURES_UND_LOGIK.md[FEATURES_UND_LOGIK.md].
+
+=== Vollständiges Audit-Schema
+
+Das bisherige geschlossene Schema bleibt unverändert verfügbar. Es ist sinnvoll,
+wenn Request-ID, normalisierte CIK, Währung, Einheit und Provenienz vollständig im
+Input festgehalten werden sollen:
 
 [source,bash]
 ----
@@ -104,15 +189,15 @@ python3 analyzer.py pd score \
   --human
 ----
 
-Die erwartete PD beträgt rund `0,735 %`. Apple FY2024 ist eine reale
-SEC-Eingabe, liegt aber nach dem Testzeitraum 2015--2018. Die Ausgabe markiert den
-Fall deshalb als zeitlich außerhalb der Validierung.
+Die kompakte und die vollständige Apple-Datei führen nach der Normalisierung zu
+derselben Modellrechnung. Nur der kompakte Lauf enthält zusätzlich den Block
+`request_normalization`.
 
 === Fiktionale Erwartungswertfälle
 
 [source,bash]
 ----
-python3 analyzer.py pd score examples/pd_model/fictional_resilient_request.json --human
+python3 analyzer.py pd score examples/pd_model/fictional_resilient_simple_request.json --human
 python3 analyzer.py pd score examples/pd_model/fictional_stressed_request.json --human
 python3 analyzer.py pd score examples/pd_model/fictional_severe_request.json --human
 ----
@@ -242,6 +327,20 @@ abgebrochenen Lauf fort, ohne bereits bestätigte Shards neu zu schreiben.
 
 == Modell reproduzieren
 
+Im aktuellen Checkout zuerst das ML-Extra installieren. Auf einem Rechner mit
+freigegebenem Paketindex:
+
+[source,bash]
+----
+python3 -m venv .venv-ml
+. .venv-ml/bin/activate
+python3 -m pip install -e '.[ml]'
+----
+
+Für einen Bankrechner ohne Paketindex wird dieselbe editierbare Installation aus
+dem geprüften Nexus-Wheelhouse vorgenommen; siehe
+link:../guides/nexus-offline-installation.de.md[Nexus- und Offline-Installation].
+
 [source,bash]
 ----
 python3 analyzer.py pd training-file verify \
@@ -257,12 +356,19 @@ python3 analyzer.py pd train \
 shasum -a 256 reproduced_model.json
 ----
 
-Der erwartete Modellhash lautet:
+Der folgende Hash gehört ausschließlich zum unveränderten, veröffentlichten
+v1-Scoringartefakt:
 
 [source,text]
 ----
 c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895
 ----
+
+Ein aktueller ML-Rebuild protokolliert zusätzlich die Versionen von NumPy, pandas
+und scikit-learn und ist deshalb nicht auf Byteidentität mit dem historischen
+v1-JSON ausgelegt. Er wird innerhalb des freigegebenen Dependency-Locks auf
+numerische Parität und Backend-Metadaten geprüft. `reproduced_model.json` darf das
+veröffentlichte Standardartefakt nicht ohne eigenen Releaseprozess ersetzen.
 
 == Windows und Bankrechner
 
@@ -270,10 +376,19 @@ Die zentralen Aufrufe funktionieren unter PowerShell mit `py -3`:
 
 [source,powershell]
 ----
-py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_request.json --human
+py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_simple_request.json --human
+py -3 .\analyzer.py pd score .\examples\pd_model\fictional_quick_simple_request.json --human
 py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
 py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human
-py -3 -m unittest discover -s .\tests -v
+----
+
+Diese vier Core-Aufrufe benötigen kein ML-Extra. Nach der Offline-Installation von
+`.[ml]` läuft die vollständige Suite über die zugehörige Umgebung:
+
+[source,powershell]
+----
+$MLPython = '.\.venv-ml\Scripts\python.exe'
+& $MLPython -m unittest discover -s .\tests -v
 ----
 
 Vor dem Entpacken eines Release-ZIPs werden ZIP und `.sha256`-Sidecar verglichen:
@@ -287,6 +402,16 @@ Get-Content .\bankruptcy_pd_offline_v1.1.0.zip.sha256
 Die Hexwerte müssen exakt übereinstimmen. Auf dem Bankrechner sind ausschließlich
 freigegebene Transferkanäle zu verwenden. Private Cloud, private E-Mail oder eine
 Umgehung von DLP-Regeln sind keine zulässigen Transferwege.
+
+Für Core und Scoring ist weiterhin kein Paketdownload erforderlich. Für aktuelles
+Training und Kalibrierung wird `.[ml]` getrennt als gehashtes Binär-Wheelhouse
+vorbereitet. Die Drittanbieter-Wheels werden ausschließlich mit `--no-index`,
+`--only-binary=:all:` und `--require-hashes` installiert; danach wird der separat
+gehashte Repository-Checkout offline mit
+`--no-deps --no-build-isolation -e '.[ml]'` eingebunden. TensorFlow und PyTorch
+gehören nicht dazu: Der Trainingspfad verwendet klassisches tabellarisches ML, und
+deren große plattform- beziehungsweise GPU-spezifische Abhängigkeiten würden die
+Offline-Freigabe ohne funktionalen Nutzen erweitern.
 
 == Aktueller Checkout und historische Archive
 

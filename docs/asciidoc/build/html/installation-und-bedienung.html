@@ -442,13 +442,19 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
 <ul class="sectlevel1">
-<li><a href="#_voraussetzungen">1. Voraussetzungen</a></li>
+<li><a href="#_voraussetzungen">1. Voraussetzungen</a>
+<ul class="sectlevel2">
+<li><a href="#_standard_und_optionales_forschungsprofil">1.1. Standard- und optionales Forschungsprofil</a></li>
+</ul>
+</li>
 <li><a href="#_repository_beziehen">2. Repository beziehen</a></li>
 <li><a href="#_zentrale_befehle">3. Zentrale Befehle</a></li>
 <li><a href="#_insolvenz_pd_berechnen">4. Insolvenz-PD berechnen</a>
 <ul class="sectlevel2">
-<li><a href="#_reales_apple_beispiel">4.1. Reales Apple-Beispiel</a></li>
-<li><a href="#_fiktionale_erwartungswertfälle">4.2. Fiktionale Erwartungswertfälle</a></li>
+<li><a href="#_kompakte_anfrage_reales_apple_beispiel">4.1. Kompakte Anfrage: reales Apple-Beispiel</a></li>
+<li><a href="#_kompakter_fiktionaler_schnelltest_mit_teilwerten">4.2. Kompakter fiktionaler Schnelltest mit Teilwerten</a></li>
+<li><a href="#_vollständiges_audit_schema">4.3. Vollständiges Audit-Schema</a></li>
+<li><a href="#_fiktionale_erwartungswertfälle">4.4. Fiktionale Erwartungswertfälle</a></li>
 </ul>
 </li>
 <li><a href="#_mda_textanalyse_ausführen">5. MD&amp;A-Textanalyse ausführen</a></li>
@@ -476,10 +482,14 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>Python 3.10 oder neuer</p>
 </li>
 <li>
-<p>keine externen Python-Pakete</p>
+<p>für Core und normales Scoring keine externen Python-Pakete</p>
 </li>
 <li>
-<p>für das normale Scoring und die Tests kein Internetzugang</p>
+<p>für aktuelles Training, Kalibrierung und tabellarische Aufbereitung das Extra
+<code>.[ml]</code></p>
+</li>
+<li>
+<p>nach vorbereiteter Installation kein Internetzugang für Scoring oder Tests</p>
 </li>
 <li>
 <p>ausreichend Speicherplatz nur dann, wenn die großen 10-K- oder SEC-Assets lokal
@@ -490,6 +500,58 @@ verarbeitet werden</p>
 <div class="paragraph">
 <p>Das Repository muss nicht als Paket installiert werden. Alle Befehle laufen vom
 Projekt-Root über <code>analyzer.py</code> oder <code>python3 -m tenk_analyzer</code>.</p>
+</div>
+<div class="sect2">
+<h3 id="_standard_und_optionales_forschungsprofil">1.1. Standard- und optionales Forschungsprofil</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 12.5%;">
+<col style="width: 25%;">
+<col style="width: 37.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Profil</th>
+<th class="tableblock halign-left valign-top">Python</th>
+<th class="tableblock halign-left valign-top">Fremdpakete</th>
+<th class="tableblock halign-left valign-top">Einsatz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Analyzer-Standard</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.10+</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">keine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Empfohlene Offline-Installation für Scoring, MD&amp;A, SEC-/10-K-Verarbeitung und
+Core-Tests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ML-/Trainingsumgebung</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exakt freigegebene Minor-Version ab 3.10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.[ml]</code>: NumPy, pandas und scikit-learn samt vollständig gepinnten Transitiven</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Aktuelles <code>pd train</code>, Kalibrierung, tabellarische Trainingsdatenaufbereitung und
+zugehörige Tests</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><code>pd score</code> lädt das fertige Modellartefakt und bleibt Standardbibliothek-only. Der
+aktuelle Trainingspfad verwendet dagegen das in <code>pyproject.toml</code> definierte Extra
+<code>ml</code>. Auf einem freigegebenen Entwicklungsrechner lautet der editierbare Aufruf
+<code>python -m pip install -e '.[ml]'</code>. Für den Bankrechner ist ein exakt gepinntes,
+gehashtes Wheelhouse erforderlich. Die historischen v1.0-/v1.1-PD-Archive bleiben
+unveränderte Standardbibliothek-Snapshots; ihre alten Root-Skripte benötigen das
+neue Extra nicht.</p>
+</div>
+<div class="paragraph">
+<p>Die vollständige Dependency-Matrix, Pflichttransitiven, Wheelhouse-Erzeugung,
+Hash-Locks und Offline-Abnahme stehen in
+<a href="../guides/nexus-offline-installation.de.md">Nexus- und Offline-Installation
+optionaler Python-Pakete</a>. Das Repository liefert bewusst keine allgemeingültige
+<code>requirements-nexus.lock</code>, da sie an Python-Minor-Version, Betriebssystem,
+Architektur und den freigegebenen Nexus-Snapshot gebunden sein muss.</p>
+</div>
 </div>
 </div>
 </div>
@@ -540,6 +602,18 @@ neues Release-ZIP gebaut.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Alte lokale Datenpfade zunächst planen und optional konfliktfrei umbenennen</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>files split</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Eine große Datei streamend in GitHub-Release-taugliche Teile mit SHA-256-Manifest zerlegen</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>files verify</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Alle Teile sowie ihre rekonstruierte Gesamtprüfsumme gegen das Manifest prüfen</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>files join</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Geprüfte Teile atomar wieder zur Originaldatei zusammensetzen</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>10k config</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Konfiguration, erwartete Pfade und Forschungsparameter anzeigen</p></td>
 </tr>
@@ -570,7 +644,7 @@ ein vorhandenes Bundle vollständig prüfen</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>pd train</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Das kalibrierte Insolvenzmodell reproduzieren</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Das kalibrierte Insolvenzmodell reproduzieren; im aktuellen Checkout mit <code>.[ml]</code></p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>pd score</code></p></td>
@@ -589,6 +663,9 @@ ein vorhandenes Bundle vollständig prüfen</p></td>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd score --help
 python3 analyzer.py pd train --help
+python3 analyzer.py files split --help
+python3 analyzer.py files verify --help
+python3 analyzer.py files join --help
 python3 analyzer.py 10k analyze --help
 python3 analyzer.py 10k portable --help
 python3 analyzer.py sec events --help</code></pre>
@@ -600,7 +677,50 @@ python3 analyzer.py sec events --help</code></pre>
 <h2 id="_insolvenz_pd_berechnen">4. Insolvenz-PD berechnen</h2>
 <div class="sectionbody">
 <div class="sect2">
-<h3 id="_reales_apple_beispiel">4.1. Reales Apple-Beispiel</h3>
+<h3 id="_kompakte_anfrage_reales_apple_beispiel">4.1. Kompakte Anfrage: reales Apple-Beispiel</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd score \
+  examples/pd_model/apple_2024_simple_request.json \
+  --human</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Die erwartete PD beträgt rund <code>0,735 %</code>. Apple FY2024 ist eine reale
+SEC-Eingabe, liegt aber nach dem Testzeitraum 2015&#8212;&#8203;2018. Die Ausgabe markiert den
+Fall deshalb als zeitlich außerhalb der Validierung. Das Beispiel verwendet das
+kompakte Format <code>simple_pd_v1</code>: Es braucht keine <code>schema_version</code> und keine
+verschachtelten Blöcke für Entity, Abschluss und Provenienz.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_kompakter_fiktionaler_schnelltest_mit_teilwerten">4.2. Kompakter fiktionaler Schnelltest mit Teilwerten</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd score \
+  examples/pd_model/fictional_quick_simple_request.json \
+  --human</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Das nicht leere Objekt <code>financials</code> darf im kompakten Format nur die verfügbaren
+der 17 Finanzwerte enthalten. Fehlende Werte werden nicht geschätzt, sondern als
+<code>null</code> normalisiert, im Output unter <code>request_normalization</code> genannt und über die
+Datenqualitätsmerkmale sichtbar gemacht. Diese Funktion erleichtert einen
+Schnelltest, ersetzt aber keine vollständige Datenerhebung.</p>
+</div>
+<div class="paragraph">
+<p>Alle Eingabefelder, 28 Modellformeln und Normalisierungsregeln stehen in
+<a href="../../FEATURES_UND_LOGIK.md">FEATURES_UND_LOGIK.md</a>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_vollständiges_audit_schema">4.3. Vollständiges Audit-Schema</h3>
+<div class="paragraph">
+<p>Das bisherige geschlossene Schema bleibt unverändert verfügbar. Es ist sinnvoll,
+wenn Request-ID, normalisierte CIK, Währung, Einheit und Provenienz vollständig im
+Input festgehalten werden sollen:</p>
+</div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd score \
@@ -609,16 +729,16 @@ python3 analyzer.py sec events --help</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Die erwartete PD beträgt rund <code>0,735 %</code>. Apple FY2024 ist eine reale
-SEC-Eingabe, liegt aber nach dem Testzeitraum 2015&#8212;&#8203;2018. Die Ausgabe markiert den
-Fall deshalb als zeitlich außerhalb der Validierung.</p>
+<p>Die kompakte und die vollständige Apple-Datei führen nach der Normalisierung zu
+derselben Modellrechnung. Nur der kompakte Lauf enthält zusätzlich den Block
+<code>request_normalization</code>.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_fiktionale_erwartungswertfälle">4.2. Fiktionale Erwartungswertfälle</h3>
+<h3 id="_fiktionale_erwartungswertfälle">4.4. Fiktionale Erwartungswertfälle</h3>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd score examples/pd_model/fictional_resilient_request.json --human
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd score examples/pd_model/fictional_resilient_simple_request.json --human
 python3 analyzer.py pd score examples/pd_model/fictional_stressed_request.json --human
 python3 analyzer.py pd score examples/pd_model/fictional_severe_request.json --human</code></pre>
 </div>
@@ -793,6 +913,22 @@ abgebrochenen Lauf fort, ohne bereits bestätigte Shards neu zu schreiben.</p>
 <div class="sect1">
 <h2 id="_modell_reproduzieren">7. Modell reproduzieren</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>Im aktuellen Checkout zuerst das ML-Extra installieren. Auf einem Rechner mit
+freigegebenem Paketindex:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 -m venv .venv-ml
+. .venv-ml/bin/activate
+python3 -m pip install -e '.[ml]'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Für einen Bankrechner ohne Paketindex wird dieselbe editierbare Installation aus
+dem geprüften Nexus-Wheelhouse vorgenommen; siehe
+<a href="../guides/nexus-offline-installation.de.md">Nexus- und Offline-Installation</a>.</p>
+</div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd training-file verify \
@@ -809,12 +945,20 @@ shasum -a 256 reproduced_model.json</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Der erwartete Modellhash lautet:</p>
+<p>Der folgende Hash gehört ausschließlich zum unveränderten, veröffentlichten
+v1-Scoringartefakt:</p>
 </div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p>Ein aktueller ML-Rebuild protokolliert zusätzlich die Versionen von NumPy, pandas
+und scikit-learn und ist deshalb nicht auf Byteidentität mit dem historischen
+v1-JSON ausgelegt. Er wird innerhalb des freigegebenen Dependency-Locks auf
+numerische Parität und Backend-Metadaten geprüft. <code>reproduced_model.json</code> darf das
+veröffentlichte Standardartefakt nicht ohne eigenen Releaseprozess ersetzen.</p>
 </div>
 </div>
 </div>
@@ -826,10 +970,20 @@ shasum -a 256 reproduced_model.json</code></pre>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-powershell hljs" data-lang="powershell">py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_request.json --human
+<pre class="highlightjs highlight"><code class="language-powershell hljs" data-lang="powershell">py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_simple_request.json --human
+py -3 .\analyzer.py pd score .\examples\pd_model\fictional_quick_simple_request.json --human
 py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\apple_2024_request.json --human
-py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human
-py -3 -m unittest discover -s .\tests -v</code></pre>
+py -3 .\analyzer.py 10k analyze .\examples\mda_analysis\fictional_layered_request.json --human</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Diese vier Core-Aufrufe benötigen kein ML-Extra. Nach der Offline-Installation von
+<code>.[ml]</code> läuft die vollständige Suite über die zugehörige Umgebung:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-powershell hljs" data-lang="powershell">$MLPython = '.\.venv-ml\Scripts\python.exe'
+&amp; $MLPython -m unittest discover -s .\tests -v</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -845,6 +999,17 @@ Get-Content .\bankruptcy_pd_offline_v1.1.0.zip.sha256</code></pre>
 <p>Die Hexwerte müssen exakt übereinstimmen. Auf dem Bankrechner sind ausschließlich
 freigegebene Transferkanäle zu verwenden. Private Cloud, private E-Mail oder eine
 Umgehung von DLP-Regeln sind keine zulässigen Transferwege.</p>
+</div>
+<div class="paragraph">
+<p>Für Core und Scoring ist weiterhin kein Paketdownload erforderlich. Für aktuelles
+Training und Kalibrierung wird <code>.[ml]</code> getrennt als gehashtes Binär-Wheelhouse
+vorbereitet. Die Drittanbieter-Wheels werden ausschließlich mit <code>--no-index</code>,
+<code>--only-binary=:all:</code> und <code>--require-hashes</code> installiert; danach wird der separat
+gehashte Repository-Checkout offline mit
+<code>--no-deps --no-build-isolation -e '.[ml]'</code> eingebunden. TensorFlow und PyTorch
+gehören nicht dazu: Der Trainingspfad verwendet klassisches tabellarisches ML, und
+deren große plattform- beziehungsweise GPU-spezifische Abhängigkeiten würden die
+Offline-Freigabe ohne funktionalen Nutzen erweitern.</p>
 </div>
 </div>
 </div>
@@ -863,7 +1028,7 @@ aktuelle Layout mit <code>analyzer.py</code>, <code>tenk_analyzer/</code>, <code
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-08-10 10:12:47 +0200
+Last updated 2026-08-11 12:03:01 +0200
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

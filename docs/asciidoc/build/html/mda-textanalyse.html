@@ -472,6 +472,11 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="paragraph">
 <p><a href="index.html">Zur Gesamtübersicht</a></p>
 </div>
+<div class="paragraph">
+<p>Eine kompakte Liste aller Finanz- und Textmerkmale, festen Suchbegriffe und
+Berechnungsschritte steht zusätzlich unter
+<a href="../../FEATURES_UND_LOGIK.md">FEATURES_UND_LOGIK.md</a>.</p>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -813,10 +818,11 @@ machen. Sie messen Form, nicht Absicht.</p>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Ausgegeben werden Trefferzahl, erste Position und der Anteil der Treffer im letzten
-Dokumentquartil. Die Position basiert auf Zeichen, nicht auf Seiten. Ein Treffer kann
-auch in einer Negation oder einem entlastenden Satz vorkommen; er ist deshalb nur ein
-Suchhinweis.</p>
+<p>Die Suche zählt diese festen Zeichenfolgen ohne Beachtung der Groß-/Kleinschreibung;
+<code>refinanc</code> dient bewusst als Wortstamm. Ausgegeben werden Trefferzahl, erste Position
+und der Anteil der Treffer im letzten Dokumentquartil. Die Position basiert auf
+Zeichen, nicht auf Seiten. Die Suche versteht weder Negation noch entlastenden
+Kontext. Ein Treffer ist deshalb nur ein Suchhinweis.</p>
 </div>
 </div>
 </div>
@@ -925,7 +931,9 @@ alle erkannten Tokens.</p>
 <p>Der optionale Zweitleser kann in ausgewählten Passagen strukturierte Kategorien,
 Richtungen, Zeithorizonte und quellgetreue Belegzitate auswählen. Deutsche
 Erklärtexte entstehen anschließend aus festen lokalen Vorlagen. Der Zweitleser ist
-kein Bestandteil der Insolvenz-PD und verändert keine deterministischen Merkmale.</p>
+kein Bestandteil der Insolvenz-PD und verändert weder deterministische Textmerkmale
+noch die 28 Finanzmerkmale, den Logit, die Platt-Kalibrierung oder das relative
+PD-Band.</p>
 </div>
 </div>
 <div class="sect2">
@@ -950,6 +958,13 @@ Auswahlgründe, Zeichenpositionen und Dokumentmetadaten wie Name, CIK, Filingdat
 URL und Text-Hashes bleiben lokal. Der Prompt fordert höchstens acht Themen; der
 lokale Validator verwirft mehr als zwölf. Weitere Grenzen sind 2.500 Output-Tokens
 und 1.000.000 Response-Bytes.</p>
+</div>
+<div class="paragraph">
+<p>Die genaue lokale Auswahlwertung und alle festen Themenlisten sind in
+<a href="../../FEATURES_UND_LOGIK.md">FEATURES_UND_LOGIK.md</a> dokumentiert. Unabhängig von
+der Auswahl darf die Luna-Antwort nur Kategorie, Richtung, Zeitraum, Passage-ID und
+ein exakt gebundenes Zitat liefern; freie Scores und Wahrscheinlichkeiten sind im
+Schema nicht vorgesehen.</p>
 </div>
 <div class="admonitionblock warning">
 <table>
@@ -1071,7 +1086,7 @@ merkmalen keine AAER- oder Betrugswahrscheinlichkeit abgeleitet werden.</p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-08-10 10:19:50 +0200
+Last updated 2026-08-11 11:19:33 +0200
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

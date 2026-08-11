@@ -6,13 +6,15 @@ is fitted on 2012--2014 only, and 2015--2018 is evaluated once as an untouched
 prospective test.  No test observation affects model parameters, preprocessing,
 calibration, risk-band thresholds, or model selection.
 
-Only the Python standard library is required.
+The tabular training backend uses NumPy, Pandas, and scikit-learn.  It is loaded
+only by training operations so released JSON artifacts remain lightweight to score.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import math
 import sys
@@ -43,6 +45,24 @@ RISK_QUANTILES = (
 
 class PDTrainingError(ValueError):
     """Report a controlled training, split, or artifact error."""
+
+
+def _load_ml_backend():
+    """Load optional training dependencies with one controlled user-facing error."""
+    try:
+        return importlib.import_module("tenk_analyzer.pd.ml_backend")
+    except ImportError as exc:
+        missing_root = (getattr(exc, "name", "") or "").partition(".")[0]
+        if missing_root in pd_math._OPTIONAL_ML_IMPORT_ROOTS:
+            raise PDTrainingError(
+                "PD-Training benötigt das optionale ML-Profil mit NumPy, pandas "
+                "und scikit-learn. Im Projektordner ausführen: "
+                f"{pd_math.ML_EXTRA_INSTALL_COMMAND}"
+            ) from exc
+        detail = getattr(exc, "name", None) or type(exc).__name__
+        raise PDTrainingError(
+            f"ML-Backend kann wegen eines internen Importfehlers nicht geladen werden: {detail}"
+        ) from exc
 
 
 def _quantile(values: Sequence[float], probability: float) -> float:
@@ -249,18 +269,21 @@ def _train_model_from_loaded(
     transformer = pd_features.PDFeatureTransformer().fit(
         observation.raw_features for observation in splits["train"]
     )
-    vectors = {
-        name: tuple(transformer.transform(observation.raw_features) for observation in rows)
-        for name, rows in splits.items()
-    }
+    ml_backend = _load_ml_backend()
+    try:
+        tables = ml_backend.build_split_tables(
+            splits,
+            transformer,
+            pd_features.FEATURE_NAMES,
+        )
+    except ml_backend.MLBackendError as exc:
+        raise PDTrainingError(str(exc)) from exc
+    vectors = {name: table.features for name, table in tables.items()}
     labels = {
-        name: tuple(observation.target_bankruptcy_12m for observation in rows)
-        for name, rows in splits.items()
+        name: tuple(int(value) for value in table.labels)
+        for name, table in tables.items()
     }
-    keys = {
-        name: tuple(observation.observation_id for observation in rows)
-        for name, rows in splits.items()
-    }
+    keys = {name: table.observation_ids for name, table in tables.items()}
     classifier = pd_math.fit_logistic_regression(
         vectors["train"],
         labels["train"],
@@ -311,6 +334,7 @@ def _train_model_from_loaded(
         },
         "training_design": {
             "classifier": "unweighted L2 logistic regression",
+            "implementation": ml_backend.implementation_metadata(),
             "class_weighting": False,
             "resampling": False,
             "l2_penalty_fixed_before_test": MODEL_L2_PENALTY,

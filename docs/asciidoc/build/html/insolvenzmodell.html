@@ -449,21 +449,22 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_leakage_sichere_zielableitung">5. Leakage-sichere Zielableitung</a></li>
 <li><a href="#_zeitliche_trennung">6. Zeitliche Trennung</a></li>
 <li><a href="#_rohfelder">7. Rohfelder</a></li>
-<li><a href="#_die_28_modellmerkmale">8. Die 28 Modellmerkmale</a></li>
-<li><a href="#_vorverarbeitung">9. Vorverarbeitung</a>
+<li><a href="#_vereinfachte_pd_anfrage">8. Vereinfachte PD-Anfrage</a></li>
+<li><a href="#_die_28_modellmerkmale">9. Die 28 Modellmerkmale</a></li>
+<li><a href="#_vorverarbeitung">10. Vorverarbeitung</a>
 <ul class="sectlevel2">
-<li><a href="#_winsorierung">9.1. Winsorierung</a></li>
-<li><a href="#_standardisierung">9.2. Standardisierung</a></li>
+<li><a href="#_winsorierung">10.1. Winsorierung</a></li>
+<li><a href="#_standardisierung">10.2. Standardisierung</a></li>
 </ul>
 </li>
-<li><a href="#_klassifikator">10. Klassifikator</a></li>
-<li><a href="#_platt_kalibrierung">11. Platt-Kalibrierung</a></li>
-<li><a href="#_relative_historische_risikobänder">12. Relative historische Risikobänder</a></li>
-<li><a href="#_ergebnis_auf_dem_unangetasteten_test">13. Ergebnis auf dem unangetasteten Test</a></li>
-<li><a href="#_erklärbarkeit_der_einzelbewertung">14. Erklärbarkeit der Einzelbewertung</a></li>
-<li><a href="#_erwartungswertfälle">15. Erwartungswertfälle</a></li>
-<li><a href="#_modellgrenzen">16. Modellgrenzen</a></li>
-<li><a href="#_reproduktion">17. Reproduktion</a></li>
+<li><a href="#_klassifikator">11. Klassifikator</a></li>
+<li><a href="#_platt_kalibrierung">12. Platt-Kalibrierung</a></li>
+<li><a href="#_relative_historische_risikobänder">13. Relative historische Risikobänder</a></li>
+<li><a href="#_ergebnis_auf_dem_unangetasteten_test">14. Ergebnis auf dem unangetasteten Test</a></li>
+<li><a href="#_erklärbarkeit_der_einzelbewertung">15. Erklärbarkeit der Einzelbewertung</a></li>
+<li><a href="#_erwartungswertfälle">16. Erwartungswertfälle</a></li>
+<li><a href="#_modellgrenzen">17. Modellgrenzen</a></li>
+<li><a href="#_reproduktion">18. Reproduktion</a></li>
 </ul>
 </div>
 </div>
@@ -472,6 +473,11 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="sectionbody">
 <div class="paragraph">
 <p><a href="index.html">Zur Gesamtübersicht</a></p>
+</div>
+<div class="paragraph">
+<p>Die kompakte fachliche Referenz mit allen 17 Eingabefeldern, 28 Formeln und der
+Textanalyse-Abgrenzung steht zusätzlich unter
+<a href="../../FEATURES_UND_LOGIK.md">FEATURES_UND_LOGIK.md</a>.</p>
 </div>
 </div>
 </div>
@@ -538,8 +544,8 @@ zusätzliche Näherungen</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Reproduzierbarkeit</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">kleines, deterministisch serialisierbares Artefakt und vollständig
-Standardbibliothek-only</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">kleines, deterministisch serialisierbares Scoringartefakt; Core-Scoring
+Standardbibliothek-only, Training über das versionierte <code>.[ml]</code>-Profil</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">größeres Artefakt, zusätzliche Implementierungs- und Seed-Details</p></td>
 </tr>
 <tr>
@@ -810,7 +816,62 @@ bewusst nicht verwendet.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_die_28_modellmerkmale">8. Die 28 Modellmerkmale</h2>
+<h2 id="_vereinfachte_pd_anfrage">8. Vereinfachte PD-Anfrage</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Für einen schnellen Test ist kein verschachteltes Fachschema nötig. Eine JSON-Datei
+ohne <code>schema_version</code> wird als kompaktes Format <code>simple_pd_v1</code> erkannt:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json hljs" data-lang="json">{
+  "company": "Fictional Quick Check GmbH",
+  "case_type": "fictional",
+  "as_of_date": "2019-03-01",
+  "fiscal_year": 2018,
+  "statement_date": "2018-12-31",
+  "financials": {
+    "current_assets": 180,
+    "ebitda": 12,
+    "net_income": -8,
+    "net_sales": 420,
+    "total_assets": 500,
+    "long_term_debt": 160,
+    "ebit": 4,
+    "current_liabilities": 210,
+    "retained_earnings": 40,
+    "total_revenue": 420,
+    "total_liabilities": 370
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd score \
+  examples/pd_model/fictional_quick_simple_request.json --human</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Pflicht sind <code>company</code>, <code>case_type</code>, <code>as_of_date</code>, <code>fiscal_year</code>,
+<code>statement_date</code> und ein nicht leeres Objekt <code>financials</code>. Nicht angegebene der 17
+Finanzfelder werden nicht geschätzt, sondern offen als <code>null</code> übernommen und in
+<code>request_normalization.missing_financial_fields</code> ausgewiesen. Währung und Einheit
+sind fest <code>USD</code> und <code>millions</code>; eine fehlende Request-ID wird deterministisch
+gebildet.</p>
+</div>
+<div class="paragraph">
+<p>Fiktionale Fälle dürfen keine reale CIK, Filingdaten oder URL vortäuschen. Reale
+Fälle benötigen eine CIK und eine zur CIK passende SEC-HTTPS-URL; ohne
+<code>filing_date</code> gilt zunächst <code>as_of_date</code>, anschließend prüft das strikte Schema
+<code>statement_date &#8656; filing_date &#8656; as_of_date</code>. Das vollständige versionierte
+Request-Schema bleibt unverändert unterstützt. Alle Regeln und Felder sind in
+<a href="../../FEATURES_UND_LOGIK.md">FEATURES_UND_LOGIK.md</a> zusammengefasst.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_die_28_modellmerkmale">9. Die 28 Modellmerkmale</h2>
 <div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -969,17 +1030,19 @@ bewusst nicht verwendet.</p>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Fehlende oder nicht endliche Werte propagieren niemals als <code>NaN</code> oder unendlich.
-Nicht berechenbare Ratios erhalten einen neutralen Rohwert von Null; die letzten
-beiden Datenqualitätsmerkmale machen diese Einschränkung sichtbar.</p>
+<p>Nicht endliche JSON-Zahlen werden im Scoring abgelehnt. Fehlende Werte propagieren
+niemals als <code>NaN</code> oder unendlich. Nicht berechenbare Ratios erhalten einen
+neutralisierten Rohwert von Null; die letzten beiden Datenqualitätsmerkmale und die
+Ausgabewarnungen machen diese Einschränkung sichtbar. Null bedeutet dabei nicht
+automatisch „wirtschaftlich gesund“.</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_vorverarbeitung">9. Vorverarbeitung</h2>
+<h2 id="_vorverarbeitung">10. Vorverarbeitung</h2>
 <div class="sectionbody">
 <div class="sect2">
-<h3 id="_winsorierung">9.1. Winsorierung</h3>
+<h3 id="_winsorierung">10.1. Winsorierung</h3>
 <div class="paragraph">
 <p>Für jedes Merkmal werden im Training das 1-%- und 99-%-Quantil bestimmt. Werte
 außerhalb dieses Bereichs werden auf die jeweilige Grenze gekappt. Das begrenzt den
@@ -987,7 +1050,7 @@ Einfluss extremer Ratios. Die Scoring-Ausgabe nennt gekappte Merkmale ausdrückl
 </div>
 </div>
 <div class="sect2">
-<h3 id="_standardisierung">9.2. Standardisierung</h3>
+<h3 id="_standardisierung">10.2. Standardisierung</h3>
 <div class="paragraph">
 <p>Nach der Kappung wird jedes Merkmal mit ausschließlich im Training geschätzten
 Parametern standardisiert:</p>
@@ -1004,7 +1067,7 @@ Parametern standardisiert:</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_klassifikator">10. Klassifikator</h2>
+<h2 id="_klassifikator">11. Klassifikator</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Der lineare Score der logistischen Regression lautet:</p>
@@ -1033,7 +1096,7 @@ Klassengewichte; die natürliche seltene Ereignisrate bleibt erhalten.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_platt_kalibrierung">11. Platt-Kalibrierung</h2>
+<h2 id="_platt_kalibrierung">12. Platt-Kalibrierung</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Auf den Jahren 2012&#8212;&#8203;2014 wird eine zweite logistische Funktion fitten:</p>
@@ -1066,7 +1129,7 @@ Rangfolge des linearen Scores.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_relative_historische_risikobänder">12. Relative historische Risikobänder</h2>
+<h2 id="_relative_historische_risikobänder">13. Relative historische Risikobänder</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Die Bänder stammen aus Quantilen der Kalibrierungspopulation 2012&#8212;&#8203;2014:</p>
@@ -1112,7 +1175,7 @@ Annahme-/Ablehnungsschwellen.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_ergebnis_auf_dem_unangetasteten_test">13. Ergebnis auf dem unangetasteten Test</h2>
+<h2 id="_ergebnis_auf_dem_unangetasteten_test">14. Ergebnis auf dem unangetasteten Test</h2>
 <div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -1183,7 +1246,7 @@ Keine einzelne Kennzahl reicht für sich allein.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_erklärbarkeit_der_einzelbewertung">14. Erklärbarkeit der Einzelbewertung</h2>
+<h2 id="_erklärbarkeit_der_einzelbewertung">15. Erklärbarkeit der Einzelbewertung</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Für jedes Merkmal gibt die Schnittstelle den linearen Beitrag
@@ -1210,7 +1273,7 @@ Koeffizient ist keine kausale Aussage.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_erwartungswertfälle">15. Erwartungswertfälle</h2>
+<h2 id="_erwartungswertfälle">16. Erwartungswertfälle</h2>
 <div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -1257,7 +1320,7 @@ Koeffizient ist keine kausale Aussage.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_modellgrenzen">16. Modellgrenzen</h2>
+<h2 id="_modellgrenzen">17. Modellgrenzen</h2>
 <div class="sectionbody">
 <div class="olist arabic">
 <ol class="arabic">
@@ -1288,11 +1351,18 @@ Ereignisse und breite Unsicherheit.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_reproduktion">17. Reproduktion</h2>
+<h2 id="_reproduktion">18. Reproduktion</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>Der aktuelle Trainingspfad benötigt NumPy, pandas und scikit-learn. Auf einem
+freigegebenen Entwicklungsrechner:</p>
+</div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py pd training-file verify \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 -m venv .venv-ml
+. .venv-ml/bin/activate
+python3 -m pip install -e '.[ml]'
+python3 analyzer.py pd training-file verify \
   data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
 python3 analyzer.py pd train \
   --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
@@ -1301,7 +1371,15 @@ shasum -a 256 reproduced_model.json</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Erwarteter Hash:</p>
+<p>Ein aktueller Rebuild trägt die verwendeten NumPy-, pandas- und
+scikit-learn-Versionen unter <code>training_design.implementation</code>. Er wird innerhalb
+des freigegebenen Dependency-Locks auf numerische Parität und einen
+lock-spezifischen Referenzhash geprüft und ist nicht auf Byteidentität mit dem
+historischen Release-JSON ausgelegt.</p>
+</div>
+<div class="paragraph">
+<p>Das unveränderte veröffentlichte v1-Scoringartefakt bleibt ohne diese Bibliotheken
+ausführbar. Nur für dieses Artefakt gilt weiterhin der veröffentlichte Hash:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1313,7 +1391,7 @@ shasum -a 256 reproduced_model.json</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-08-10 09:45:43 +0200
+Last updated 2026-08-11 12:03:01 +0200
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

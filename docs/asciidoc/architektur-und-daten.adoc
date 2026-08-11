@@ -27,19 +27,21 @@ Die Architektur folgt fünf Leitlinien:
 
 [source,text]
 ----
+FEATURES_UND_LOGIK.md          einfache Fachreferenz für alle Scans und Formeln
 analyzer.py                    zentraler Zero-Install-Einstieg
 tenk_analyzer/
   cli.py                       Dispatcher
   paths.py                     kanonische Pfade
+  artifacts/                   große Release-Dateien teilen, prüfen, verbinden
   mda/                         10-K-Reader, Konvertierung, Textanalyse, LLM-Rand
   sec/                         SEC-Ereigniskandidaten und Dokumentbundles
   pd/                          PD-Daten, Merkmale, Mathematik, Training, Scoring
   demo/                        rein synthetische Legacy-Schnittstelle
 tests/
-  mda/ sec/ pd/ demo/          thematisch getrennte Tests
+  artifacts/ mda/ sec/ pd/ demo/  thematisch getrennte Tests
 examples/
   mda_analysis/                Apple-MD&A, drei fiktionale Profile, Erwartungswerte
-  pd_model/                    Apple und drei fiktionale PD-Fälle
+  pd_model/                    Apple und vier fiktionale PD-Fälle
   probability_demo/            ältere synthetische Demo
 data/
   catalog/ raw/ reference/ processed/ training/ releases/
@@ -58,7 +60,9 @@ JSON-Anfrage
    |
    +--> 10k analyze --> Bereinigung --> Textmerkmale --> optional LLM-Evidenz
    |
-   +--> pd score -----> Schema/Provenienz --> 28 Merkmale --> Logit --> Platt-PD
+   +--> pd score -----> kompakt/streng normalisieren --> 28 Merkmale --> Logit
+                                                            |
+                                                            +--> Platt-PD
 
 Zenodo JSON --> portable convert --> deterministische JSONL.GZ-Shards
                                       |
@@ -71,13 +75,31 @@ American Bankruptcy CSV --> Trainingsdatei --> Training --> Modellartefakt
 
 === `tenk_analyzer.mda`
 
-* `reader.py`: strikte Datensatzvalidierung, Datumsparser, Textbereinigung und
-  streamende Inspektion;
-* `portable.py`: atomare, deterministische Gzip-Shards mit Manifest und
-  Wiederaufnahmeinformationen;
+* `config.py`: dünne, rückwärtskompatible Fassade und Moduleinstieg;
+* `config_constants.py`: versionierte Konstanten, Pfaddefaults und Warntexte;
+* `config_parameters.py`: stabile Ingestion-/Feature-/Modellparameter;
+* `config_runtime.py`: Laufzeitkonfiguration, Pfadauflösung, Parserbau und
+  Validierung;
+* `config_cli.py`: Fingerprints, Datei-/Wörterbuchprüfungen, Ausgabe, Logging und
+  CLI-Main;
+* `reader.py`: dünne, rückwärtskompatible Fassade und CLI-Einstieg;
+* `reader_records.py`: Dataclasses, Datums-/Metadatenparser und
+  MD&A-Textbereinigung;
+* `reader_stream.py`: Datei-/Offsetprüfung, JSON-Array-/Zeilenstream und
+  Stream-Events;
+* `reader_cli.py`: Inspektionsstatistik, Logging, Parser und Dispatch;
+* `portable.py`: dünne, rückwärtskompatible Fassade für die portable
+  Konvertierung;
+* `portable_core.py`: Konstanten, Datentypen, Identitäten und Metadaten-I/O;
+* `portable_conversion.py`: Streaming, Shards sowie Resume-/Checkpoint-Lauf;
+* `portable_manifest.py`: Manifestaufbau und Schema-/Plausibilitätsprüfungen;
+* `portable_verification.py`: Checkpoint-Abgleich und vollständige Bundleprüfung;
+* `portable_cli.py`: Parser und CLI-Orchestrierung;
 * `text_features.py`: Merkmalsgruppen A--D, Struktur- und Themensignale;
 * `analysis.py`: Einzelfiling-Schema, Provenienz, Human- und JSON-Ausgabe;
-* `openai_responses.py`: optionaler, explizit aktivierter Provider-Rand.
+* `openai_contract.py`: leicht austauschbarer Luna-Modell-/Prompt-/Schema-Vertrag;
+* `openai_responses.py`: optionaler Provider-Rand mit Secret-, Transport- und
+  lokaler Belegvalidierung.
 
 Der Einzelfilingpfad enthält keine relativen Merkmale E und keine
 Metadatenmerkmale F. Beide benötigen einen späteren korpusweiten, zeitlich sauberen
@@ -86,10 +108,15 @@ Datenpfad.
 === `tenk_analyzer.pd`
 
 * `dataset.py`: gepinnte Autoren-CSV, leakage-sichere Zielableitung und Zeitsplits;
-* `training_file.py`: ein deterministisches, selbstbeschreibendes
-  `jsonl.gz`-Trainingsasset;
+* `training_file_schema.py`: Format, Provenienz und Manifestregeln;
+* `training_file.py`: deterministisches Streaming und Prüfung des
+  selbstbeschreibenden `jsonl.gz`-Trainingsassets;
 * `features.py`: 17 Rohfelder, 28 interpretierbare Merkmale, Winsorierung und
   Standardisierung;
+* `request_fields.py`: feste Zuordnung der lesbaren Finanzfeldnamen zu X1--X18
+  ohne X8;
+* `simple_request.py`: Normalisierung des kompakten Formats `simple_pd_v1` in das
+  strikte Request-Schema;
 * `model_math.py`: stabile Sigmoid-/Logit-Funktionen, logistische Regression,
   Platt-Kalibrierung und Metriken;
 * `train.py`: kanonisches Training, Evaluation und Artefaktserialisierung;
@@ -97,8 +124,17 @@ Datenpfad.
 
 === `tenk_analyzer.sec`
 
-`default_events.py` extrahiert offline Item-1.03-, Item-2.04- und historische
-Item-3-Kandidaten aus einem festen SEC-Bulk-Snapshot. Kandidaten behalten ihren
+* `default_events.py`: rückwärtskompatible Fassade und Moduleinstieg;
+* `event_schema.py`: Konstanten, Dataclasses, Normalisierung und Hashing;
+* `event_extraction.py`: CIK-/Filing-Verarbeitung, Kandidaten, Coverage und
+  Manifestbau;
+* `event_validation.py`: Validierung des Ereignisbundles;
+* `document_bundle.py`: Dokumentanforderungen, Download/Resume und Paketierung;
+* `document_validation.py`: Dokumentbundle- und Hashprüfung;
+* `event_cli.py`: Parser, Selbsttest und Dispatch.
+
+Die Ereignisextraktion arbeitet offline auf einem festen SEC-Bulk-Snapshot für
+Item-1.03-, Item-2.04- und historische Item-3-Kandidaten. Kandidaten behalten ihren
 Reviewstatus. Ein Parserfund wird nicht automatisch zum positiven Default-Label.
 
 == Datenklassen
@@ -195,14 +231,24 @@ gepinntes Autoren-CSV (optional für Audit)
        +--> bankruptcy_pd_training_v1.jsonl.gz
                 |
                 +--> 28 Merkmale, train-only Vorverarbeitung
-                +--> logistische Regression
-                +--> Platt-Kalibrierung
-                +--> Modellartefakt + SHA-256
+                +--> aktuelles pd train mit .[ml]
+                |      +--> pandas/NumPy-Tabellen
+                |      +--> scikit-learn Logit + Platt-Kalibrierung
+                |      +--> Backend-Versionen + lock-spezifischer SHA-256
+                |
+                +--> veröffentlichtes v1-JSON
+                       +--> dependency-freies Core-Scoring
 ----
 
 Die Trainingsdatei enthält zuerst ein Manifest und danach 78.682 Beobachtungen.
 Jede Beobachtung behält X1--X18, das abgeleitete Ziel und den festen Zeitsplit. Das
 Quellfeld `status_label` wird absichtlich nicht als Eingabefeld übernommen.
+
+Die beiden unteren Pfade sind absichtlich getrennt. Neue Trainingsläufe erzeugen
+Forschungsartefakte mit `training_design.implementation` für NumPy, pandas und
+scikit-learn. Das veröffentlichte v1-JSON bleibt unverändert und wird von `pd score`
+ohne diese Bibliotheken gelesen. Ein neuer Rebuild ersetzt es erst nach einem
+eigenen Release- und Validierungsprozess.
 
 == Determinismus und Integrität
 

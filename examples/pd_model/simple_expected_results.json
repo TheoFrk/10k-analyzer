@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "model_sha256": "c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895",
+  "cases": {
+    "apple_2024_simple_request.json": {
+      "probability": 0.007349028212625771,
+      "probability_percent": 0.7349028212625771,
+      "relative_risk_band": "elevated",
+      "missing_financial_values": 0,
+      "canonical_response_sha256": "25981bb04f6586d9e8ba242f892188bcb87ea1b33e61de4f66f6533d5a3bd78e",
+      "matches_full_request": "apple_2024_request.json"
+    },
+    "fictional_resilient_simple_request.json": {
+      "probability": 0.0058846036252960055,
+      "probability_percent": 0.5884603625296005,
+      "relative_risk_band": "low",
+      "missing_financial_values": 0,
+      "canonical_response_sha256": "4dbf372e25f4714060c37f390a2300fd512a8991e9e447efa1687966b5ef8300",
+      "matches_full_request": "fictional_resilient_request.json"
+    },
+    "fictional_quick_simple_request.json": {
+      "probability": 0.0087863509278874,
+      "probability_percent": 0.8786350927887401,
+      "relative_risk_band": "elevated",
+      "missing_financial_values": 6,
+      "canonical_response_sha256": "fd34a949777edb91cbd13e234a556726a672af81c6711183e80186bd090c33a8",
+      "matches_full_request": null
+    }
+  }
+}

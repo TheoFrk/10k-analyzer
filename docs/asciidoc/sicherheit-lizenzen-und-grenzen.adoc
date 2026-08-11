@@ -199,6 +199,14 @@ oder dem Loughran-McDonald-Wörterbuch.
 Die vollständigen Notices stehen zusätzlich in `THIRD_PARTY_NOTICES.md` und im
 Manifest der Trainingsdatei.
 
+=== Optionaler ML-Softwarestack
+
+NumPy, pandas und scikit-learn werden nicht in diesem Repository vendort und nicht
+in das veröffentlichte v1-Modell eingebettet. Ihre Nexus-Wheels sowie transitive
+Pakete behalten ihre eigenen Lizenz-, Notice- und SBOM-Dateien. Die konkrete
+bankseitige Freigabe muss auch gebündelte native Komponenten der NumPy-/SciPy-Wheels
+prüfen. TensorFlow und PyTorch gehören nicht zu den Projektabhängigkeiten.
+
 == Fachliche Grenzen
 
 === Insolvenzmodell

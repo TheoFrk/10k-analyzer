@@ -17,14 +17,17 @@ from tenk_analyzer import paths
 from tenk_analyzer.pd import features as pd_features
 from tenk_analyzer.pd import model_math as pd_math
 from tenk_analyzer.pd import score as pd_score
+from tenk_analyzer.pd import simple_request
 
 
 EXAMPLES_DIR = paths.EXAMPLES_ROOT / "pd_model"
 EXPECTED_RESULTS = EXAMPLES_DIR / "expected_results.json"
+SIMPLE_EXPECTED_RESULTS = EXAMPLES_DIR / "simple_expected_results.json"
 MODEL_PATH = paths.PD_MODELS_DIR / "american_listed_bankruptcy_pd12m_v1.json"
 MODEL_SIDECAR = MODEL_PATH.with_suffix(MODEL_PATH.suffix + ".sha256")
 
 EXPECTED_RESULTS_SHA256 = "ba4d68e21643aad7da40b8658bd957f3c159a4704ac7f1999bb85499a8f3e301"
+SIMPLE_EXPECTED_RESULTS_SHA256 = "b0911884faf96bb6b40ea7ff04ded7979355dcb3444247e18dd16cdacdcd53d7"
 CASE_FILES = (
     "apple_2024_request.json",
     "fictional_resilient_request.json",
@@ -255,6 +258,107 @@ class HumanAndCLITests(ScoredCases):
         self.assertNotIn("Traceback", stderr.getvalue())
 
 
+class SimpleRequestTests(ScoredCases):
+    """Keep the compact interface easy while disclosing every normalization."""
+
+    def test_simple_apple_and_fictional_case_match_full_financial_scores(self) -> None:
+        pairs = (
+            ("apple_2024_simple_request.json", "apple_2024_request.json"),
+            (
+                "fictional_resilient_simple_request.json",
+                "fictional_resilient_request.json",
+            ),
+        )
+        for simple_name, full_name in pairs:
+            simple = pd_score.read_json(EXAMPLES_DIR / simple_name)
+            response = pd_score.score_request(simple, self.artifact)
+            expected = self.responses[full_name]
+            with self.subTest(simple=simple_name):
+                self.assertEqual(
+                    expected["bankruptcy_pd12m"]["probability"],
+                    response["bankruptcy_pd12m"]["probability"],
+                )
+                self.assertEqual(
+                    expected["main_model_contributions"],
+                    response["main_model_contributions"],
+                )
+                self.assertEqual(0, response["data_quality"]["missing_financial_values"])
+                self.assertEqual(
+                    simple_request.SIMPLE_FORMAT,
+                    response["request_normalization"]["input_format"],
+                )
+                self.assertEqual([], response["request_normalization"]["missing_financial_fields"])
+
+    def test_simple_expected_results_pin_probabilities_and_full_responses(self) -> None:
+        self.assertEqual(
+            SIMPLE_EXPECTED_RESULTS_SHA256,
+            pd_score.sha256_file(SIMPLE_EXPECTED_RESULTS),
+        )
+        expected = pd_score.read_json(SIMPLE_EXPECTED_RESULTS)
+        self.assertEqual(pd_score.DEFAULT_MODEL_SHA256, expected["model_sha256"])
+        for filename, values in expected["cases"].items():
+            request = pd_score.read_json(EXAMPLES_DIR / filename)
+            response = pd_score.score_request(request, self.artifact)
+            digest = hashlib.sha256(canonical_response_bytes(response)).hexdigest()
+            with self.subTest(filename=filename):
+                self.assertEqual(values["probability"], response["bankruptcy_pd12m"]["probability"])
+                self.assertEqual(
+                    values["probability_percent"],
+                    response["bankruptcy_pd12m"]["probability_percent"],
+                )
+                self.assertEqual(
+                    values["relative_risk_band"],
+                    response["bankruptcy_pd12m"]["relative_risk_band"],
+                )
+                self.assertEqual(
+                    values["missing_financial_values"],
+                    response["data_quality"]["missing_financial_values"],
+                )
+                self.assertEqual(values["canonical_response_sha256"], digest)
+
+    def test_quick_partial_case_discloses_missing_fields_and_is_deterministic(self) -> None:
+        request = pd_score.read_json(EXAMPLES_DIR / "fictional_quick_simple_request.json")
+        first = pd_score.score_request(request, self.artifact)
+        second = pd_score.score_request(request, self.artifact)
+        missing = first["request_normalization"]["missing_financial_fields"]
+        self.assertEqual(first, second)
+        self.assertEqual(0.0087863509278874, first["bankruptcy_pd12m"]["probability"])
+        self.assertEqual("elevated", first["bankruptcy_pd12m"]["relative_risk_band"])
+        self.assertEqual(6, len(missing))
+        self.assertEqual(6, first["data_quality"]["missing_financial_values"])
+        self.assertIn("request_id=deterministic_generated", first["request_normalization"]["defaults_applied"])
+        self.assertTrue(first["request_id"].startswith("simple-2018-"))
+        self.assertIn("6 fehlende Finanzfelder", pd_score.render_human(first))
+
+    def test_simple_real_case_pads_cik_and_defaults_filing_date(self) -> None:
+        request = pd_score.read_json(EXAMPLES_DIR / "apple_2024_simple_request.json")
+        response = pd_score.score_request(request, self.artifact)
+        self.assertEqual("0000320193", response["entity"]["cik"])
+        self.assertIn(
+            "filing_date=as_of_date",
+            response["request_normalization"]["defaults_applied"],
+        )
+
+    def test_simple_schema_rejects_unknown_fields_empty_financials_and_fake_sources(self) -> None:
+        base = pd_score.read_json(EXAMPLES_DIR / "fictional_quick_simple_request.json")
+        variants = []
+        unknown = copy.deepcopy(base)
+        unknown["approved"] = True
+        variants.append(unknown)
+        empty = copy.deepcopy(base)
+        empty["financials"] = {}
+        variants.append(empty)
+        fake_source = copy.deepcopy(base)
+        fake_source["source_url"] = "https://www.sec.gov/fake"
+        variants.append(fake_source)
+        bad_field = copy.deepcopy(base)
+        bad_field["financials"]["cash"] = 1
+        variants.append(bad_field)
+        for request in variants:
+            with self.subTest(request=request), self.assertRaises(pd_score.PDScoreError):
+                pd_score.score_request(request, self.artifact)
+
+
 class StrictJSONTests(unittest.TestCase):
     """Reject ambiguous or non-finite JSON before request validation."""
 
@@ -463,6 +567,18 @@ class RequestValidationTests(ScoredCases):
 
 class ModelArtifactTamperTests(ScoredCases):
     """Reject changed default bytes and malformed executable model components."""
+
+    def test_missing_default_model_explains_checkout_contract(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / MODEL_PATH.name
+            with mock.patch.object(pd_score, "DEFAULT_MODEL", missing):
+                with self.assertRaisesRegex(
+                    pd_score.PDScoreError,
+                    "TENK_ANALYZER_HOME",
+                ) as raised:
+                    pd_score.load_model(missing)
+        self.assertIn("pip install -e", str(raised.exception))
+        self.assertIn("Code-Wheel", str(raised.exception))
 
     def test_default_model_hash_is_checked_before_loading_tampered_bytes(self) -> None:
         original = MODEL_PATH.read_bytes()

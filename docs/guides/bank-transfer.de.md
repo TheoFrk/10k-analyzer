@@ -73,6 +73,73 @@ ihren veröffentlichten Sidecars geprüft. So muss die rund 5-GB-Zenodo-Rohdatei
 erneut auf den Bankrechner; für neue Konvertierungen genügt auch die bereits lokal
 vorhandene Quelle und der weiter unten dokumentierte `--json-only`-Pfad.
 
+### Eigene große Datei als geprüfte Release-Teile
+
+Soll eine andere große Datei über GitHub bereitgestellt werden, gehört sie nicht in
+die Git-Historie. Der aktuelle Code zerlegt sie streamend in standardmäßig 90 MiB
+große Teile und schreibt ein SHA-256-Manifest:
+
+```bash
+python3 analyzer.py files split large-file.zip out/release-parts
+python3 analyzer.py files verify out/release-parts/large-file.zip.parts.json
+```
+
+Manifest und alle `.partNNNN`-Dateien werden gemeinsam als GitHub-Release-Assets
+hochgeladen. Nach dem Download auf dem Bankrechner:
+
+```powershell
+py -3 .\analyzer.py files verify .\release-parts\large-file.zip.parts.json
+py -3 .\analyzer.py files join `
+  .\release-parts\large-file.zip.parts.json `
+  .\data\releases\large-file.zip
+```
+
+`join` schreibt atomar und veröffentlicht die Ausgabe erst nach Prüfung jedes
+Einzelteils und des Gesamthashes. Vorhandene Ausgaben werden ohne bewusstes
+`--force` nicht überschrieben. Der Quelldateiname muss für stabilen Transport aus
+ASCII-Buchstaben, Ziffern, Punkt, Bindestrich oder Unterstrich bestehen. Die bereits
+verlinkte 5-GB-Zenodo-Quelle bleibt beim Originalanbieter und muss dafür nicht erneut
+geteilt werden.
+
+## Python-Pakete und internes Nexus
+
+Für Core und PD-Scoring ist **kein Nexus-Zugriff und kein `pip install` nötig**.
+Python 3.10+ samt Standardbibliothek reicht außerdem für MD&A, SEC-/10-K-Verarbeitung
+und die Core-Tests. Das ist der schlanke Bankrechner-Pfad.
+
+Das aktuelle `pd train`, die Kalibrierung, tabellarische
+Trainingsdatenaufbereitung und ihre Tests benötigen dagegen das in
+`pyproject.toml` definierte Extra `.[ml]`. Es gehört in eine eigene virtuelle
+Umgebung. Dafür wird auf einem freigegebenen, zum Ziel passenden Staging-Rechner ein
+vollständiges Binär-Wheelhouse aus dem internen Nexus gebaut. Es muss mindestens
+folgende Laufzeitkette abdecken:
+
+- direkt: `numpy`, `pandas`, `scikit-learn`;
+- transitiv: `scipy`, `joblib`, `threadpoolctl`, `python-dateutil`, `pytz`,
+  `tzdata` und `six`;
+- für die editierbare Projektinstallation außerdem `setuptools>=69` in einer
+  konkret freigegebenen Version.
+
+Jede Datei wird exakt gepinnt und gehasht. Das Transferarchiv enthält Wheelhouse,
+bankseitig erzeugte Lockdatei und Hashmanifest; Zugangsdaten oder Nexus-URLs mit
+eingebetteten Credentials dürfen nicht enthalten sein. Auf dem Bankrechner erfolgt
+zuerst die Drittinstallation ausschließlich mit `--no-index`,
+`--only-binary=:all:` und `--require-hashes`. Danach wird der separat gehashte
+Repository-Checkout mit `--no-deps --no-build-isolation -e '.[ml]'` editierbar
+eingebunden, gefolgt von `pip check` und der vollständigen Testsuite. Fehlt ein
+passendes Binär-Wheel, wird nicht spontan aus einem Source-Archiv kompiliert.
+
+Die vollständige Dependency-Matrix und alle PowerShell-Befehle stehen in
+[`nexus-offline-installation.de.md`](nexus-offline-installation.de.md).
+TensorFlow und PyTorch sind nicht Teil dieses Profils: Das Training verwendet
+klassisches tabellarisches ML, und ihre großen plattform-/GPU-spezifischen
+Binärabhängigkeiten würden Transfer und Freigabe ohne funktionalen Nutzen
+vergrößern.
+
+Die historischen PD-Archive v1.0/v1.1 bleiben davon unberührt. Ihre eingebetteten
+Root-Skripte für Training und Tests sind unveränderliche
+Standardbibliothek-Snapshots und benötigen kein `.[ml]`.
+
 ## Welches Paket?
 
 `bankruptcy_pd_offline_v1.1.0.zip` ist das kleine Komplettpaket für das kalibrierte
@@ -183,8 +250,20 @@ Mindestlänge und „kein Amendment“.
 PD-Modell und feste Apple-/Fiktionswerte:
 
 ```powershell
-py -3 -m unittest discover -s .\tests\pd -v
-py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_request.json --human
+py -3 .\analyzer.py pd score .\examples\pd_model\apple_2024_simple_request.json --human
+py -3 .\analyzer.py pd score .\examples\pd_model\fictional_quick_simple_request.json --human
+```
+
+Das erste vereinfachte Beispiel ergibt dieselbe Apple-PD wie das ausführliche
+Audit-Schema. Der zweite Fall pinnt als schneller fiktionaler Erwartungswert
+`0,87863509278874 %` und weist sechs fehlende Finanzfelder offen aus.
+
+Für die vollständigen aktuellen PD-Tests muss das ML-Wheelhouse wie oben verlinkt
+installiert sein:
+
+```powershell
+$MLPython = '.\.venv-ml\Scripts\python.exe'
+& $MLPython -m unittest discover -s .\tests\pd -v
 ```
 
 Trainingsdatei prüfen und Modell reproduzieren:
@@ -192,7 +271,7 @@ Trainingsdatei prüfen und Modell reproduzieren:
 ```powershell
 py -3 .\analyzer.py pd training-file verify .\data\training\pd\bankruptcy_pd_training_v1.jsonl.gz
 py -3 .\analyzer.py pd training-file summary .\data\training\pd\bankruptcy_pd_training_v1.jsonl.gz
-py -3 .\analyzer.py pd train --training-file .\data\training\pd\bankruptcy_pd_training_v1.jsonl.gz --output .\reproduced_model.json
+& $MLPython .\analyzer.py pd train --training-file .\data\training\pd\bankruptcy_pd_training_v1.jsonl.gz --output .\reproduced_model.json
 Get-FileHash .\reproduced_model.json -Algorithm SHA256
 ```
 
@@ -205,9 +284,13 @@ py -3 .\analyzer.py pd training-file build .\data\raw\pd\american-bankruptcy-v1\
 py -3 .\analyzer.py pd training-file verify .\out\bankruptcy_pd_training_v1.jsonl.gz
 ```
 
-Der reproduzierte Modellhash muss
+Der SHA-256
 `c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`
-sein.
+gehört zum unveränderten veröffentlichten v1-Scoringartefakt. Ein aktueller
+ML-Rebuild trägt zusätzlich die aufgelösten Backend-Versionen und ist absichtlich
+nicht byteidentisch. Auf dem Bankrechner werden deshalb numerische Parität,
+Backend-Metadaten und der zum freigegebenen Dependency-Lock gehörende Referenzhash
+geprüft. Der Rebuild ersetzt das veröffentlichte Standardartefakt nicht automatisch.
 
 SEC- und 10-K-Prüfungen im aktuellen Layout:
 

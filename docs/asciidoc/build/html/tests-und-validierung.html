@@ -458,7 +458,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_mda_tests_im_detail">6. MD&amp;A-Tests im Detail</a></li>
 <li><a href="#_sec_und_portable_tests">7. SEC- und Portable-Tests</a></li>
 <li><a href="#_trainingsdatei_prüfen">8. Trainingsdatei prüfen</a></li>
-<li><a href="#_modell_bytegenau_reproduzieren">9. Modell bytegenau reproduzieren</a></li>
+<li><a href="#_aktuellen_ml_rebuild_prüfen">9. Aktuellen ML-Rebuild prüfen</a></li>
 <li><a href="#_feste_fachliche_erwartungswerte">10. Feste fachliche Erwartungswerte</a></li>
 <li><a href="#_was_ein_grüner_testlauf_nicht_beweist">11. Was ein grüner Testlauf nicht beweist</a></li>
 </ul>
@@ -481,9 +481,10 @@ Erwartungswerte, Dateibytes, Hashes, zeitliche Trennung, Manipulationsgrenzen,
 Interpretationshinweise und kontrollierte Fehlerfälle.</p>
 </div>
 <div class="paragraph">
-<p>Die Suite verwendet <code>unittest</code> aus der Python-Standardbibliothek. Provideraufrufe
-werden im regulären Testlauf gemockt; ein Live-API-Test ist kein Bestandteil der
-reproduzierbaren Offline-Suite.</p>
+<p>Die Suite verwendet <code>unittest</code> als Test-Runner. Core- und Scoringtests laufen mit
+der Python-Standardbibliothek; Trainings-, Kalibrierungs- und zugehörige
+Modellmetriktests benötigen <code>.[ml]</code>. Provideraufrufe werden im regulären Testlauf
+gemockt; ein Live-API-Test ist kein Bestandteil der reproduzierbaren Offline-Suite.</p>
 </div>
 </div>
 </div>
@@ -495,15 +496,24 @@ reproduzierbaren Offline-Suite.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 -m pip install -e '.[ml]'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Die aktuelle Suite umfasst mindestens 268 Tests. Im vollständigen lokalen
-Datenbestand wird nur der bewusst separat zu aktivierende 1,3-GB-Vollhash-Test
-übersprungen. Ohne große Assets werden weitere datenabhängige Tests sichtbar
-übersprungen und nicht als bestanden ausgegeben. Die endgültige Test- und Skip-Zahl
-wird beim Release-Push mit der verwendeten Asset-Ausstattung protokolliert.</p>
+<p>Auf dem Bankrechner wird das Extra zuvor aus dem gehashten Nexus-Wheelhouse
+installiert. Im vollständigen lokalen Datenbestand wird nur der bewusst separat zu
+aktivierende 1,3-GB-Vollhash-Test übersprungen. Ohne große Assets werden weitere
+datenabhängige Tests sichtbar übersprungen und nicht als bestanden ausgegeben. Die
+endgültige Test- und Skip-Zahl wird beim Release-Push mit ML-Lock und verwendeter
+Asset-Ausstattung protokolliert.</p>
+</div>
+<div class="paragraph">
+<p>Die aktuelle lokale Abnahme mit vollständiger PD-Trainingsdatei lief sowohl am
+unteren freigegebenen Dependency-Rand (NumPy 2.1.3, pandas 2.2.3,
+scikit-learn 1.6.1) als auch am oberen geprüften Rand (NumPy 2.5.2, pandas 2.3.3,
+scikit-learn 1.8.0): jeweils <code>Ran 284 tests</code>, <code>OK (skipped=1)</code>. Damit sind 283
+Tests ausgeführt; nur der genannte 1,3-GB-Vollhash-Test blieb sichtbar aus.</p>
 </div>
 </div>
 </div>
@@ -515,7 +525,8 @@ wird beim Release-Push mit der verwendeten Asset-Ausstattung protokolliert.</p>
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 -m unittest discover -s tests/pd -v
 python3 -m unittest discover -s tests/mda -v
 python3 -m unittest discover -s tests/sec -v
-python3 -m unittest discover -s tests/demo -v</code></pre>
+python3 -m unittest discover -s tests/demo -v
+python3 -m unittest discover -s tests/artifacts -v</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -547,7 +558,7 @@ python3 -m unittest discover -s tests/demo -v</code></pre>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">reine Mathematik</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Sigmoid, Logit, lineare Gleichungslöser, Optimierer, Platt-Funktion, AUC, AP,
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sigmoid, Logit, Optimierer, Platt-Funktion, AUC, AP,
 Brier, LogLoss</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Formeln und numerische Stabilität unabhängig von Dateien prüfen</p></td>
 </tr>
@@ -574,7 +585,8 @@ Brier, LogLoss</p></td>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Reproduktion</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Training aus Einzelasset und Autoren-CSV</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">identische Modellbytes und Metriken erzeugen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">numerische Parität, deterministische lock-spezifische Bytes und Backend-Provenienz
+prüfen</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">CLI-/Human-Output</p></td>
@@ -656,10 +668,7 @@ Unternehmens;</p>
 <p>stabile Sigmoid-/Logit-Grenzen;</p>
 </li>
 <li>
-<p>bekannte lineare Gleichungssysteme;</p>
-</li>
-<li>
-<p>deterministische L2-logistische Fits;</p>
+<p>kontrollierte scikit-learn-Fehler und deterministische L2-logistische Fits;</p>
 </li>
 <li>
 <p>stärkere L2-Strafe verkleinert Koeffizienten;</p>
@@ -688,7 +697,8 @@ Kalibrierungsbins und Wilson-Intervalle.</p>
 <p>nichtkanonische Daten werden unmissverständlich markiert;</p>
 </li>
 <li>
-<p>kanonische Daten erzeugen byteidentisch das Release-Modell;</p>
+<p>kanonische Daten erzeugen innerhalb eines freigegebenen ML-Locks deterministische
+Forschungsartefakte mit numerischer Parität;</p>
 </li>
 <li>
 <p>Testmetriken entsprechen den gepinnten Werten;</p>
@@ -697,7 +707,10 @@ Kalibrierungsbins und Wilson-Intervalle.</p>
 <p>Metadaten beweisen train-only Vorverarbeitung und unangetasteten Test;</p>
 </li>
 <li>
-<p>JSON und SHA-256-Sidecars sind deterministisch.</p>
+<p>NumPy-, pandas- und scikit-learn-Versionen werden im Artefakt protokolliert;</p>
+</li>
+<li>
+<p>JSON und SHA-256-Sidecars sind innerhalb desselben Locks deterministisch.</p>
 </li>
 </ul>
 </div>
@@ -731,7 +744,16 @@ Kalibrierungsbins und Wilson-Intervalle.</p>
 <p>manipulierte Modellbytes und Modellfelder werden abgelehnt;</p>
 </li>
 <li>
-<p>eigene Modelle benötigen explizites Opt-in.</p>
+<p>eigene Modelle benötigen explizites Opt-in;</p>
+</li>
+<li>
+<p>kompaktes und striktes Apple-/Resilient-Schema ergeben dieselbe Modellrechnung;</p>
+</li>
+<li>
+<p>Defaults und fehlende Finanzfelder des kompakten Schemas bleiben sichtbar;</p>
+</li>
+<li>
+<p>der kompakte Quick-Fall ist einschließlich vollständigem Response-Hash gepinnt.</p>
 </li>
 </ul>
 </div>
@@ -765,6 +787,10 @@ Luna-Modellkennung und bereinigte HTTP-Fehler.</p>
 <div class="paragraph">
 <p><code>tests/mda/test_cli_layout.py</code> prüft zentrale Pfade, Dispatcher und konfliktfreie,
 idempotente Datenmigration.</p>
+</div>
+<div class="paragraph">
+<p><code>tests/mda/test_portable.py</code> pinnt die aufgeteilte Portable-Fassade, begrenzt die
+Modulgrößen und führt eine bytegenaue synthetische Convert-/Verify-Strecke aus.</p>
 </div>
 </div>
 </div>
@@ -815,6 +841,11 @@ python3 -m unittest tests.sec.test_default_events.PortableBundleExpectedValueTes
 <p>Er liest ungefähr 1,3 GB. <code>10k portable verify</code> führt denselben inhaltlichen Zweck
 für das Bundle aus; beide nacheinander wären meist unnötige Doppelarbeit.</p>
 </div>
+<div class="paragraph">
+<p><code>tests/artifacts/test_chunks.py</code> prüft Teilen, Manifest, Einzel-/Gesamthashes,
+bytegenaues Zusammensetzen, atomare Veröffentlichung, Korruption, Path-Traversal,
+GitHub-/Windows-taugliche Namen und Überschreibschutz.</p>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -836,7 +867,7 @@ Trunkierung und nachgestellte Daten.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_modell_bytegenau_reproduzieren">9. Modell bytegenau reproduzieren</h2>
+<h2 id="_aktuellen_ml_rebuild_prüfen">9. Aktuellen ML-Rebuild prüfen</h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -847,12 +878,23 @@ shasum -a 256 reproduced_model.json</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Erwartung:</p>
+<p>Ein neuer Lauf wird innerhalb des freigegebenen Dependency-Locks gegen numerische
+Referenzwerte, <code>training_design.implementation</code> und den lock-spezifischen
+Referenzhash geprüft. Dieser Hash wird erst mit dem zugehörigen Lock veröffentlicht.</p>
+</div>
+<div class="paragraph">
+<p>Das unveränderte, vom Core-Scoring verwendete v1-Artefakt wird getrennt geprüft:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895  reproduced_model.json</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">shasum -a 256 models/pd/american_listed_bankruptcy_pd12m_v1.json</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p>Dessen veröffentlichter SHA-256 bleibt
+<code>c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895</code>.
+Ein aktueller ML-Rebuild darf diese Datei nicht ohne eigenen Releaseprozess
+überschreiben.</p>
 </div>
 </div>
 </div>
@@ -893,11 +935,18 @@ shasum -a 256 reproduced_model.json</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3,4790500754 %</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sehr hoch</p></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fictional Quick (kompakt, sechs fehlende Werte)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0,8786350928 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">erhöht</p></td>
+</tr>
 </tbody>
 </table>
 <div class="paragraph">
 <p>Die vollständigen Maschinenwerte und kanonischen Response-Hashes stehen in
-<code>examples/pd_model/expected_results.json</code>. MD&amp;A-Erwartungen stehen getrennt in
+<code>examples/pd_model/expected_results.json</code>. Die drei kompakten Anfragen stehen mit
+eigenen vollständigen Response-Hashes in
+<code>examples/pd_model/simple_expected_results.json</code>. MD&amp;A-Erwartungen stehen getrennt in
 <code>examples/mda_analysis/expected_results.json</code> und dürfen nicht als reale
 Risikoschwellen gelesen werden.</p>
 </div>
@@ -931,7 +980,7 @@ Governance-Freigabe.</p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-08-10 10:20:50 +0200
+Last updated 2026-08-11 11:34:12 +0200
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

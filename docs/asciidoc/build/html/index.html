@@ -494,7 +494,7 @@ freigegebenes Ratingmodell zugelassen.</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Softwarepaket</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.3.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.4.0</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Kalibriertes Chapter-7/11-Modell</p></td>
@@ -506,11 +506,12 @@ freigegebenes Ratingmodell zugelassen.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Dokumentationsdatum</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">10. August 2026</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11. August 2026</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Laufzeit</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Python 3.10 oder neuer, ausschließlich Standardbibliothek</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Python 3.10 oder neuer; Core/Scoring Standardbibliothek, aktuelles Training über
+<code>.[ml]</code></p></td>
 </tr>
 </tbody>
 </table>
@@ -545,6 +546,11 @@ Zahlungsausfall-PD sind verschiedene Zielgrößen. Das Projekt vermischt sie nic
 Die breitere Zahlungsausfall-PD bleibt mangels vollständiger Default-Labels bewusst
 nicht verfügbar.</p>
 </div>
+<div class="paragraph">
+<p>Eine kompakte, allgemein verständliche Referenz aller gescannten Finanz- und
+Textmerkmale sowie der Rechenlogik liegt im Repository-Root unter
+<a href="../../FEATURES_UND_LOGIK.md">FEATURES_UND_LOGIK.md</a>.</p>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -563,8 +569,17 @@ nicht verfügbar.</p>
 </thead>
 <tbody>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../../FEATURES_UND_LOGIK.md">Features und Logik – Kurzreferenz</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">17 PD-Rohwerte, 28 abgeleitete Merkmale, Textsignale, Themenlisten und genaue
+Berechnungsgrenzen in einfachem Deutsch</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="installation-und-bedienung.html">Installation und Bedienung</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Voraussetzungen, zentrale CLI, Beispiele, Offline- und Windows-Aufrufe</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../guides/nexus-offline-installation.de.md">Nexus- und Offline-Pakete</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.[ml]</code> für Training/Kalibrierung, Dependency-Matrix und Offline-Wheelhouse</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="architektur-und-daten.html">Architektur und Daten</a></p></td>
@@ -603,11 +618,17 @@ nicht verfügbar.</p>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 analyzer.py --help
-python3 analyzer.py pd score examples/pd_model/apple_2024_request.json --human
+python3 analyzer.py pd score examples/pd_model/apple_2024_simple_request.json --human
+python3 analyzer.py pd score examples/pd_model/fictional_quick_simple_request.json --human
 python3 analyzer.py 10k analyze examples/mda_analysis/apple_2024_request.json --human
-python3 analyzer.py 10k analyze examples/mda_analysis/fictional_layered_request.json --human
-python3 -m unittest discover -s tests -v</code></pre>
+python3 analyzer.py 10k analyze examples/mda_analysis/fictional_layered_request.json --human</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p>Diese Schnellstartbefehle laufen im Core ohne Fremdpakete. Aktuelles Training,
+Kalibrierung und die vollständige Testsuite benötigen das Extra <code>.[ml]</code>; Installation
+und Offline-Wheelhouse stehen in
+<a href="../guides/nexus-offline-installation.de.md">der Nexus-Anleitung</a>.</p>
 </div>
 <div class="paragraph">
 <p>Die aktuelle MD&amp;A-Erweiterung wird über den Repository-Checkout oder GitHubs
@@ -621,7 +642,7 @@ große Release-Archive bleiben unverändert; siehe
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 -m tenk_analyzer pd score examples/pd_model/apple_2024_request.json --human</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">python3 -m tenk_analyzer pd score examples/pd_model/apple_2024_simple_request.json --human</code></pre>
 </div>
 </div>
 </div>
@@ -672,7 +693,7 @@ Default und weitere bankfachliche Ausfallereignisse</p></td>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-08-10 10:05:51 +0200
+Last updated 2026-08-11 11:21:02 +0200
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

@@ -8,6 +8,9 @@
 
 xref:index.adoc[Zur Gesamtübersicht]
 
+Eine feldweise Fachreferenz mit allen Formeln und festen Textsuchlisten steht unter
+link:../../FEATURES_UND_LOGIK.md[FEATURES_UND_LOGIK.md].
+
 == Gemeinsame CLI-Konvention
 
 [source,text]
@@ -25,7 +28,63 @@ Unendlichkeit sowie unbekannte Felder in geschlossenen Schemata werden abgelehnt
 
 == PD-Scoringanfrage
 
-Die Anfrage hat Schema-Version 1. Beträge stehen in USD Millionen.
+Alle Beträge stehen in USD Millionen. Für normale Einzelabfragen ist das kompakte
+Format `simple_pd_v1` vorgesehen. Das vollständige Schema bleibt als explizite
+Audit-Schnittstelle erhalten.
+
+=== Kompaktes Format `simple_pd_v1`
+
+Eine Anfrage ohne `schema_version` wird automatisch als kompaktes Format erkannt.
+Das reale Apple-Beispiel lautet:
+
+[source,json]
+----
+{
+  "company": "Apple Inc.",
+  "case_type": "real",
+  "as_of_date": "2024-11-01",
+  "fiscal_year": 2024,
+  "statement_date": "2024-09-28",
+  "cik": 320193,
+  "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+  "financials": {
+    "current_assets": 152987,
+    "cost_of_goods_sold": 210352,
+    "depreciation_and_amortization": 11445,
+    "ebitda": 134661,
+    "inventory": 7286,
+    "net_income": 93736,
+    "total_receivables": 33410,
+    "net_sales": 391035,
+    "total_assets": 364980,
+    "long_term_debt": 85750,
+    "ebit": 123216,
+    "gross_profit": 180683,
+    "current_liabilities": 176392,
+    "retained_earnings": -19154,
+    "total_revenue": 391035,
+    "total_liabilities": 308030,
+    "operating_expenses": 57467
+  }
+}
+----
+
+Pflichtfelder sind `company`, `case_type`, `as_of_date`, `fiscal_year`,
+`statement_date` und ein nicht leeres Objekt `financials`. Optional sind
+`request_id`, `cik`, `filing_date`, `source_url`, `source_type` und `notes`.
+Nicht angegebene Finanzfelder werden als `null` übernommen und in der Antwort
+offengelegt, nicht aus anderen Werten geschätzt.
+
+Die Normalisierung setzt `currency=USD`, `unit=millions`, bildet bei Bedarf eine
+deterministische Request-ID und ergänzt leere Notizen. Ein realer Fall braucht CIK
+und passende SEC-URL; ohne Filingdatum gilt zunächst der Stichtag. Ein fiktionaler
+Fall darf keine reale CIK, URL oder Filingdatum tragen. Die normalisierte Anfrage
+durchläuft danach dieselbe strikte Prüfung wie das Vollschema.
+
+=== Vollständiges Schema als Audit-Alternative
+
+Eine Anfrage mit `schema_version: 1` wird nicht automatisch umgeschrieben. Alle 17
+Finanzschlüssel müssen vorhanden sein, dürfen aber `null` enthalten.
 
 [source,json]
 ----
@@ -66,7 +125,7 @@ Die Anfrage hat Schema-Version 1. Beträge stehen in USD Millionen.
   "provenance": {
     "source_type": "SEC 10-K",
     "filing_date": "2024-11-01",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/320193/...",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
     "notes": "Beträge in USD Millionen."
   }
 }
@@ -95,32 +154,40 @@ Felder sind:
 |===
 |Feld |Bedeutung
 
-|`estimate.bankruptcy_pd12m`
+|`bankruptcy_pd12m.probability`
 |kalibrierte Chapter-7/11-PD als Zahl zwischen 0 und 1
 
-|`estimate.bankruptcy_pd12m_percent`
-|dieselbe PD in Prozent
+|`bankruptcy_pd12m.probability_percent` und
+`bankruptcy_pd12m.probability_display_de`
+|dieselbe PD numerisch in Prozent und als deutsch formatierter Anzeigetext
 
-|`estimate.broader_payment_default_pd12m`
-|immer `null`, solange vollständige Payment-Default-Labels fehlen
+|`bankruptcy_pd12m.relative_risk_band`
+|historisches Quantilband, keine Rating- oder Entscheidungsklasse
 
-|`estimate.relative_risk_band`
-|historisches Quantilband, keine Ratingklasse
+|`broader_payment_default_pd12m`
+|eigener Block mit `status: not_available` und `probability: null`, solange
+vollständige Payment-Default-Labels fehlen
 
-|`out_of_domain`
-|zeitliche, populationsbezogene oder Datenqualitätswarnungen
+|`data_quality`
+|fehlende Werte, gekappte Merkmale sowie zeitliche und nicht maschinell prüfbare
+Populationsgrenzen
 
 |`main_model_contributions`
 |größte lineare Log-Odds-Beiträge mit Erklärung
 
-|`clipped_features`
-|Merkmale, die an Trainings-Winsorgrenzen gekappt wurden
+|`model`
+|Modell-ID, Version, Datum, rohe unkalibrierte Wahrscheinlichkeit sowie
+Governance-Flags
 
-|`intended_use`
-|menschliche Prüfung erforderlich; keine Kreditentscheidungsfreigabe
+|`validation`
+|Zeitraum, Fall-/Ereigniszahl und Metriken des unangetasteten Tests
 
-|`model_provenance`
-|Modell-ID, Version, Hash und Datenidentität
+|`warnings_de`
+|Modellgrenzen und fallspezifische Warnungen in deutscher Sprache
+
+|`request_normalization`
+|nur bei kompaktem Input vorhanden; nennt `input_format`, angewandte Defaults und
+fehlende Finanzfelder. Beim strikten Schema fehlt dieser Block vollständig
 |===
 
 Ohne `--human` ist diese JSON-Ausgabe die auditierbare Hauptschnittstelle. Mit

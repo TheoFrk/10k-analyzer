@@ -445,7 +445,9 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_gemeinsame_cli_konvention">1. Gemeinsame CLI-Konvention</a></li>
 <li><a href="#_pd_scoringanfrage">2. PD-Scoringanfrage</a>
 <ul class="sectlevel2">
-<li><a href="#_validierungsregeln">2.1. Validierungsregeln</a></li>
+<li><a href="#_kompaktes_format_simple_pd_v1">2.1. Kompaktes Format <code>simple_pd_v1</code></a></li>
+<li><a href="#_vollständiges_schema_als_audit_alternative">2.2. Vollständiges Schema als Audit-Alternative</a></li>
+<li><a href="#_validierungsregeln">2.3. Validierungsregeln</a></li>
 </ul>
 </li>
 <li><a href="#_pd_ausgabe">3. PD-Ausgabe</a></li>
@@ -463,6 +465,10 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="sectionbody">
 <div class="paragraph">
 <p><a href="index.html">Zur Gesamtübersicht</a></p>
+</div>
+<div class="paragraph">
+<p>Eine feldweise Fachreferenz mit allen Formeln und festen Textsuchlisten steht unter
+<a href="../../FEATURES_UND_LOGIK.md">FEATURES_UND_LOGIK.md</a>.</p>
 </div>
 </div>
 </div>
@@ -490,7 +496,68 @@ Unendlichkeit sowie unbekannte Felder in geschlossenen Schemata werden abgelehnt
 <h2 id="_pd_scoringanfrage">2. PD-Scoringanfrage</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Die Anfrage hat Schema-Version 1. Beträge stehen in USD Millionen.</p>
+<p>Alle Beträge stehen in USD Millionen. Für normale Einzelabfragen ist das kompakte
+Format <code>simple_pd_v1</code> vorgesehen. Das vollständige Schema bleibt als explizite
+Audit-Schnittstelle erhalten.</p>
+</div>
+<div class="sect2">
+<h3 id="_kompaktes_format_simple_pd_v1">2.1. Kompaktes Format <code>simple_pd_v1</code></h3>
+<div class="paragraph">
+<p>Eine Anfrage ohne <code>schema_version</code> wird automatisch als kompaktes Format erkannt.
+Das reale Apple-Beispiel lautet:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json hljs" data-lang="json">{
+  "company": "Apple Inc.",
+  "case_type": "real",
+  "as_of_date": "2024-11-01",
+  "fiscal_year": 2024,
+  "statement_date": "2024-09-28",
+  "cik": 320193,
+  "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+  "financials": {
+    "current_assets": 152987,
+    "cost_of_goods_sold": 210352,
+    "depreciation_and_amortization": 11445,
+    "ebitda": 134661,
+    "inventory": 7286,
+    "net_income": 93736,
+    "total_receivables": 33410,
+    "net_sales": 391035,
+    "total_assets": 364980,
+    "long_term_debt": 85750,
+    "ebit": 123216,
+    "gross_profit": 180683,
+    "current_liabilities": 176392,
+    "retained_earnings": -19154,
+    "total_revenue": 391035,
+    "total_liabilities": 308030,
+    "operating_expenses": 57467
+  }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Pflichtfelder sind <code>company</code>, <code>case_type</code>, <code>as_of_date</code>, <code>fiscal_year</code>,
+<code>statement_date</code> und ein nicht leeres Objekt <code>financials</code>. Optional sind
+<code>request_id</code>, <code>cik</code>, <code>filing_date</code>, <code>source_url</code>, <code>source_type</code> und <code>notes</code>.
+Nicht angegebene Finanzfelder werden als <code>null</code> übernommen und in der Antwort
+offengelegt, nicht aus anderen Werten geschätzt.</p>
+</div>
+<div class="paragraph">
+<p>Die Normalisierung setzt <code>currency=USD</code>, <code>unit=millions</code>, bildet bei Bedarf eine
+deterministische Request-ID und ergänzt leere Notizen. Ein realer Fall braucht CIK
+und passende SEC-URL; ohne Filingdatum gilt zunächst der Stichtag. Ein fiktionaler
+Fall darf keine reale CIK, URL oder Filingdatum tragen. Die normalisierte Anfrage
+durchläuft danach dieselbe strikte Prüfung wie das Vollschema.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_vollständiges_schema_als_audit_alternative">2.2. Vollständiges Schema als Audit-Alternative</h3>
+<div class="paragraph">
+<p>Eine Anfrage mit <code>schema_version: 1</code> wird nicht automatisch umgeschrieben. Alle 17
+Finanzschlüssel müssen vorhanden sein, dürfen aber <code>null</code> enthalten.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -531,14 +598,15 @@ Unendlichkeit sowie unbekannte Felder in geschlossenen Schemata werden abgelehnt
   "provenance": {
     "source_type": "SEC 10-K",
     "filing_date": "2024-11-01",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/320193/...",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
     "notes": "Beträge in USD Millionen."
   }
 }</code></pre>
 </div>
 </div>
+</div>
 <div class="sect2">
-<h3 id="_validierungsregeln">2.1. Validierungsregeln</h3>
+<h3 id="_validierungsregeln">2.3. Validierungsregeln</h3>
 <div class="ulist">
 <ul>
 <li>
@@ -593,40 +661,49 @@ Felder sind:</p>
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>estimate.bankruptcy_pd12m</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bankruptcy_pd12m.probability</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">kalibrierte Chapter-7/11-PD als Zahl zwischen 0 und 1</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>estimate.bankruptcy_pd12m_percent</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">dieselbe PD in Prozent</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bankruptcy_pd12m.probability_percent</code> und
+<code>bankruptcy_pd12m.probability_display_de</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">dieselbe PD numerisch in Prozent und als deutsch formatierter Anzeigetext</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>estimate.broader_payment_default_pd12m</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">immer <code>null</code>, solange vollständige Payment-Default-Labels fehlen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bankruptcy_pd12m.relative_risk_band</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">historisches Quantilband, keine Rating- oder Entscheidungsklasse</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>estimate.relative_risk_band</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">historisches Quantilband, keine Ratingklasse</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>broader_payment_default_pd12m</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">eigener Block mit <code>status: not_available</code> und <code>probability: null</code>, solange
+vollständige Payment-Default-Labels fehlen</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>out_of_domain</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">zeitliche, populationsbezogene oder Datenqualitätswarnungen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>data_quality</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">fehlende Werte, gekappte Merkmale sowie zeitliche und nicht maschinell prüfbare
+Populationsgrenzen</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>main_model_contributions</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">größte lineare Log-Odds-Beiträge mit Erklärung</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>clipped_features</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Merkmale, die an Trainings-Winsorgrenzen gekappt wurden</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Modell-ID, Version, Datum, rohe unkalibrierte Wahrscheinlichkeit sowie
+Governance-Flags</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>intended_use</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">menschliche Prüfung erforderlich; keine Kreditentscheidungsfreigabe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>validation</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Zeitraum, Fall-/Ereigniszahl und Metriken des unangetasteten Tests</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model_provenance</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Modell-ID, Version, Hash und Datenidentität</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>warnings_de</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Modellgrenzen und fallspezifische Warnungen in deutscher Sprache</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>request_normalization</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nur bei kompaktem Input vorhanden; nennt <code>input_format</code>, angewandte Defaults und
+fehlende Finanzfelder. Beim strikten Schema fehlt dieser Block vollständig</p></td>
 </tr>
 </tbody>
 </table>
@@ -880,7 +957,7 @@ wird ausschließlich <code>OPENAI_API_KEY</code> in der aktuellen Sitzung verwen
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-08-10 10:19:30 +0200
+Last updated 2026-08-11 11:24:24 +0200
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

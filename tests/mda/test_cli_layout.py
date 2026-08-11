@@ -13,6 +13,7 @@ from unittest import mock
 
 import analyzer
 from tenk_analyzer import cli, layout, paths
+from tenk_analyzer.artifacts import chunks
 from tenk_analyzer.demo import probability
 from tenk_analyzer.mda import analysis, config, portable, reader
 from tenk_analyzer.pd import download_data, score, train, training_file
@@ -86,6 +87,9 @@ class DispatcherTests(unittest.TestCase):
         routes = cli._routes()
         expected = {
             ("layout", "migrate-data"): layout.main,
+            ("files", "split"): chunks.split_main,
+            ("files", "verify"): chunks.verify_main,
+            ("files", "join"): chunks.join_main,
             ("10k", "config"): config.main,
             ("10k", "inspect"): reader.main,
             ("10k", "analyze"): analysis.main,

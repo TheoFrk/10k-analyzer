@@ -22,6 +22,8 @@ from urllib.parse import urlparse
 from .. import paths
 from . import features as pd_features
 from . import model_math as pd_math
+from . import simple_request
+from .request_fields import INPUT_LABELS_DE, INPUT_TO_X
 
 
 REQUEST_SCHEMA_VERSION = 1
@@ -44,46 +46,6 @@ REQUEST_FIELDS = {
 ENTITY_FIELDS = {"name", "cik", "is_fictional"}
 STATEMENT_FIELDS = {"fiscal_year", "statement_date", "currency", "unit", "values"}
 PROVENANCE_FIELDS = {"source_type", "filing_date", "source_url", "notes"}
-
-INPUT_TO_X = {
-    "current_assets": "X1",
-    "cost_of_goods_sold": "X2",
-    "depreciation_and_amortization": "X3",
-    "ebitda": "X4",
-    "inventory": "X5",
-    "net_income": "X6",
-    "total_receivables": "X7",
-    "net_sales": "X9",
-    "total_assets": "X10",
-    "long_term_debt": "X11",
-    "ebit": "X12",
-    "gross_profit": "X13",
-    "current_liabilities": "X14",
-    "retained_earnings": "X15",
-    "total_revenue": "X16",
-    "total_liabilities": "X17",
-    "operating_expenses": "X18",
-}
-
-INPUT_LABELS_DE = {
-    "current_assets": "Kurzfristiges Vermögen",
-    "cost_of_goods_sold": "Herstellungskosten",
-    "depreciation_and_amortization": "Abschreibungen und Amortisation",
-    "ebitda": "EBITDA",
-    "inventory": "Vorräte",
-    "net_income": "Jahresüberschuss",
-    "total_receivables": "Forderungen",
-    "net_sales": "Nettoverkaufserlöse",
-    "total_assets": "Bilanzsumme",
-    "long_term_debt": "Langfristige Finanzschulden",
-    "ebit": "EBIT",
-    "gross_profit": "Bruttoergebnis",
-    "current_liabilities": "Kurzfristige Verbindlichkeiten",
-    "retained_earnings": "Gewinnrücklagen / kumuliertes Defizit",
-    "total_revenue": "Gesamtumsatz",
-    "total_liabilities": "Gesamtverbindlichkeiten",
-    "operating_expenses": "Betriebsaufwendungen",
-}
 
 RISK_LABELS_DE = {
     "very_low": "sehr niedrig (relativ)",
@@ -414,6 +376,14 @@ def load_model(path: Path | str, *, verify_default_hash: bool = True) -> dict[st
     is_default = model_path.resolve() == DEFAULT_MODEL.resolve()
     if verify_default_hash and not is_default:
         raise PDScoreError("Ein eigener Modellpfad benötigt ausdrücklich --allow-custom-model")
+    if verify_default_hash and is_default and not model_path.is_file():
+        raise PDScoreError(
+            "Das Default-Modell fehlt. Das Projekt ist für einen Repository-Checkout "
+            "beziehungsweise eine editierbare Installation ausgelegt: "
+            "python -m pip install -e .; alternativ TENK_ANALYZER_HOME auf den "
+            "geprüften Checkout setzen. Ein reines Code-Wheel enthält keine "
+            "Daten- oder Modellartefakte."
+        )
     if verify_default_hash and sha256_file(model_path) != DEFAULT_MODEL_SHA256:
         raise PDScoreError("Das gebündelte Default-Modell wurde verändert")
     artifact = read_json(model_path)
@@ -458,9 +428,13 @@ def score_request(
     request: Mapping[str, object], artifact: Mapping[str, object]
 ) -> dict[str, object]:
     """Calculate one calibrated score and a self-contained explanation."""
-    normalized = validate_request(request)
+    try:
+        scoring_request, request_normalization = simple_request.normalize_request(request)
+    except simple_request.SimpleRequestError as exc:
+        raise PDScoreError(str(exc)) from exc
+    normalized = validate_request(scoring_request)
     transformer, classifier, calibrator = _build_models(artifact)
-    raw = _raw_values(request)
+    raw = _raw_values(scoring_request)
     vector = transformer.transform(raw)
     score = pd_math.predict_scores(classifier, (vector,))[0]
     raw_probability = pd_math.sigmoid(score)
@@ -493,12 +467,12 @@ def score_request(
     result = {
         "schema_version": 1,
         "analysis_type": "calibrated_bankruptcy_pd12m_research",
-        "request_id": request["request_id"],
-        "entity": request["entity"],
-        "as_of_date": request["as_of_date"],
+        "request_id": scoring_request["request_id"],
+        "entity": scoring_request["entity"],
+        "as_of_date": scoring_request["as_of_date"],
         "financial_statement": {
             "fiscal_year": fiscal_year,
-            "statement_date": request["financial_statement"]["statement_date"],
+            "statement_date": scoring_request["financial_statement"]["statement_date"],
             "currency": "USD",
             "unit": "millions",
         },
@@ -556,6 +530,8 @@ def score_request(
         "main_model_contributions": list(contributions),
         "warnings_de": warnings,
     }
+    if request_normalization is not None:
+        result["request_normalization"] = request_normalization
     json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False)
     return result
 
@@ -572,6 +548,18 @@ def render_human(result: Mapping[str, object]) -> str:
         f"Relative historische Risikoklasse: {estimate['relative_risk_band_de']}",
         estimate["plain_language_de"],
         "Breitere Zahlungsausfall-PD: nicht verfügbar (dafür fehlen vollständige Labels).",
+    ]
+    normalization = result.get("request_normalization")
+    if isinstance(normalization, Mapping):
+        missing = len(normalization["missing_financial_fields"])
+        if missing:
+            lines.append(
+                "Eingabe: vereinfachtes Format; "
+                f"{missing} fehlende Finanzfelder wurden offen ausgewiesen."
+            )
+        else:
+            lines.append("Eingabe: vereinfachtes Format; alle 17 Finanzfelder vorhanden.")
+    lines.extend([
         "",
         "Validierung:",
         (
@@ -587,7 +575,7 @@ def render_human(result: Mapping[str, object]) -> str:
         ),
         "",
         "Wichtigste Modellbeiträge (keine Kausalaussagen):",
-    ]
+    ])
     for item in result["main_model_contributions"][:5]:
         lines.append(
             f"  - {item['label_de']}: {item['direction_de']} den Modellscore "

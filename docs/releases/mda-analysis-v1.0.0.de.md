@@ -106,9 +106,10 @@ Provideraufruf.
 
 ## Tests und Verteilung
 
-Die aktuelle Repository-Suite enthält mindestens 268 automatisierte Tests. Die
-endgültige Zahl sichtbarer Skips hängt von den lokal installierten großen
-Datenassets ab; der Release-Push dokumentiert den finalen Gesamtlauf separat.
+Die aktuelle Repository-Suite enthält automatisierte Core-, ML-, Integritäts- und
+Erwartungswerttests. Die endgültige Test- und Skip-Zahl hängt vom freigegebenen
+ML-Lock und den lokal installierten großen Datenassets ab; der Release-Push
+dokumentiert den finalen Gesamtlauf separat.
 
 Die historischen Assets `data-2026-08-07`, `pd-model-v1.0.0` und
 `pd-model-v1.1.0` bleiben unverändert. Für diese MD&A-Version wird kein neues

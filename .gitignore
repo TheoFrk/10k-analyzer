@@ -2,6 +2,9 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.venv*/
+build/
+*.egg-info/
 
 # Lokale Zugangsdaten und provider-spezifische Testkonfiguration.
 .env.local

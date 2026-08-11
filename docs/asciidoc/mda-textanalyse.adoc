@@ -8,6 +8,10 @@
 
 xref:index.adoc[Zur Gesamtübersicht]
 
+Eine kompakte Liste aller Finanz- und Textmerkmale, festen Suchbegriffe und
+Berechnungsschritte steht zusätzlich unter
+link:../../FEATURES_UND_LOGIK.md[FEATURES_UND_LOGIK.md].
+
 == Zweck und Abgrenzung
 
 Der Befehl `10k analyze` untersucht einen einzelnen Management's Discussion and
@@ -196,10 +200,11 @@ Die Themensuche zählt fest definierte Begriffe und ihre Zeichenpositionen:
 |`critical accounting`, `estimate`, `judgment`, `uncertain tax`
 |===
 
-Ausgegeben werden Trefferzahl, erste Position und der Anteil der Treffer im letzten
-Dokumentquartil. Die Position basiert auf Zeichen, nicht auf Seiten. Ein Treffer kann
-auch in einer Negation oder einem entlastenden Satz vorkommen; er ist deshalb nur ein
-Suchhinweis.
+Die Suche zählt diese festen Zeichenfolgen ohne Beachtung der Groß-/Kleinschreibung;
+`refinanc` dient bewusst als Wortstamm. Ausgegeben werden Trefferzahl, erste Position
+und der Anteil der Treffer im letzten Dokumentquartil. Die Position basiert auf
+Zeichen, nicht auf Seiten. Die Suche versteht weder Negation noch entlastenden
+Kontext. Ein Treffer ist deshalb nur ein Suchhinweis.
 
 == Reales Apple-Beispiel und fiktionale Referenzprofile
 
@@ -247,7 +252,9 @@ alle erkannten Tokens.
 Der optionale Zweitleser kann in ausgewählten Passagen strukturierte Kategorien,
 Richtungen, Zeithorizonte und quellgetreue Belegzitate auswählen. Deutsche
 Erklärtexte entstehen anschließend aus festen lokalen Vorlagen. Der Zweitleser ist
-kein Bestandteil der Insolvenz-PD und verändert keine deterministischen Merkmale.
+kein Bestandteil der Insolvenz-PD und verändert weder deterministische Textmerkmale
+noch die 28 Finanzmerkmale, den Logit, die Platt-Kalibrierung oder das relative
+PD-Band.
 
 === Aktivierung
 
@@ -268,6 +275,12 @@ Auswahlgründe, Zeichenpositionen und Dokumentmetadaten wie Name, CIK, Filingdat
 URL und Text-Hashes bleiben lokal. Der Prompt fordert höchstens acht Themen; der
 lokale Validator verwirft mehr als zwölf. Weitere Grenzen sind 2.500 Output-Tokens
 und 1.000.000 Response-Bytes.
+
+Die genaue lokale Auswahlwertung und alle festen Themenlisten sind in
+link:../../FEATURES_UND_LOGIK.md[FEATURES_UND_LOGIK.md] dokumentiert. Unabhängig von
+der Auswahl darf die Luna-Antwort nur Kategorie, Richtung, Zeitraum, Passage-ID und
+ein exakt gebundenes Zitat liefern; freie Scores und Wahrscheinlichkeiten sind im
+Schema nicht vorgesehen.
 
 [WARNING]
 ====

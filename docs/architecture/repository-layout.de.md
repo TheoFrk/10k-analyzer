@@ -11,11 +11,13 @@ analyzer.py
 tenk_analyzer/
   cli.py
   paths.py
+  artifacts/
   mda/
   sec/
   pd/
   demo/
 tests/
+  artifacts/
   mda/
   sec/
   pd/
@@ -45,12 +47,26 @@ gleichwertige Modulaufruf lautet `python3 -m tenk_analyzer`. Die eigentliche Log
 liegt im importierbaren Paket:
 
 - `tenk_analyzer/mda/`: 10-K-Konfiguration, Streaming-Reader, portable
-  JSONL-Konvertierung, Einzelfiling-Textmerkmale und ein strikt optionaler
-  OpenAI-Responses-Rand;
-- `tenk_analyzer/sec/`: Extraktion, Spiegelung und Prüfung von SEC-Ereignissen;
+  JSONL-Konvertierung in getrennten Core-/Manifest-/Konvertierungs-/Prüfmodulen,
+  Einzelfiling-Textmerkmale und ein strikt optionaler OpenAI-Responses-Rand;
+- `tenk_analyzer/sec/`: getrennte Module für Ereignisschema, Extraktion,
+  Validierung, Dokumentbundles und CLI; `default_events.py` bleibt eine kleine
+  kompatible Fassade;
 - `tenk_analyzer/pd/`: gepinnter Datendownload, Trainingsdatei, Merkmale,
-  Modelltraining und Scoring;
+  Modelltraining, vereinfachte Anfrage-Normalisierung und Scoring;
+- `tenk_analyzer/artifacts/`: streamendes Teilen, Hash-Prüfen und
+  Zusammensetzen großer Release-Dateien;
 - `tenk_analyzer/demo/`: ausschließlich synthetische Legacy-Fixtures.
+
+Große Verantwortungsblöcke sind zusätzlich sichtbar getrennt:
+
+- `mda/openai_contract.py` enthält nur den leicht austauschbaren Luna-Vertrag;
+  `openai_responses.py` übernimmt Secrets, Transport und lokale Belegprüfung.
+- `pd/training_file_schema.py` enthält Format, Provenienz und Manifestregeln;
+  `training_file.py` übernimmt deterministisches Streaming und CLI.
+
+Alle Python-Module bleiben dadurch unter 800 Zeilen. Die früheren Importstellen
+bleiben als kompatible Fassaden oder Re-Exports erhalten.
 
 ## Einheitliche Befehle
 
@@ -69,7 +85,10 @@ Die wichtigsten Zuordnungen sind:
 |---|---|
 | Altes Datenlayout zunächst nur prüfen | `python3 analyzer.py layout migrate-data` |
 | Konfliktfreie Datenmigration anwenden | `python3 analyzer.py layout migrate-data --apply` |
-| Apple-Beispiel bewerten | `python3 analyzer.py pd score examples/pd_model/apple_2024_request.json --human` |
+| Einfaches Apple-Beispiel bewerten | `python3 analyzer.py pd score examples/pd_model/apple_2024_simple_request.json --human` |
+| Große Datei in Release-Teile zerlegen | `python3 analyzer.py files split QUELLE ZIELORDNER` |
+| Release-Teile prüfen | `python3 analyzer.py files verify MANIFEST.parts.json` |
+| Release-Teile zusammensetzen | `python3 analyzer.py files join MANIFEST.parts.json AUSGABE` |
 | PD-Trainingsdatei prüfen | `python3 analyzer.py pd training-file verify data/training/pd/bankruptcy_pd_training_v1.jsonl.gz` |
 | PD-Modell trainieren | `python3 analyzer.py pd train --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz --output models/pd/american_listed_bankruptcy_pd12m_v1.json` |
 | Gepinnte Autoren-CSV laden | `python3 analyzer.py pd download` |
@@ -81,7 +100,9 @@ Die wichtigsten Zuordnungen sind:
 | SEC-Kandidaten prüfen | `python3 analyzer.py sec events verify` |
 | Synthetische Legacy-Demo | `python3 analyzer.py demo probability examples/probability_demo/apple_demo_request.json --human` |
 
-Die Gruppe `10k portable` kennt die Operationen `convert` und `verify`.
+Die Gruppe `10k portable` kennt die Operationen `convert` und `verify`. Die drei
+`files`-Befehle arbeiten streamend, pinnen jeden Teil sowie die Gesamtdatei per
+SHA-256 und sind für GitHub-Release-Assets gedacht, nicht für große Git-Commits.
 
 ## Datenklassen
 

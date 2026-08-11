@@ -145,18 +145,39 @@ keine Ratingklassen und keine Annahme-/Ablehnungsgrenzen.
    kuratierte oder lizenzierte Default-Labels.
 6. Apple FY2024 ist ein realer Eingabebeleg, aber kein Beweis für heutige Kalibrierung.
 
+## Implementierung und Artefaktidentität
+
+Das veröffentlichte v1-JSON ist ein unveränderliches, reines Datenartefakt. `pd score`
+liest Koeffizienten, Vorverarbeitung und Platt-Parameter daraus und bleibt dadurch
+ohne NumPy, pandas oder scikit-learn lauffähig.
+
+Neue Trainingsläufe im aktuellen Checkout verwenden dagegen das Extra `.[ml]`.
+Sie materialisieren die Zeitsplits mit pandas/NumPy, fitten und evaluieren über
+scikit-learn und schreiben die konkreten Versionen unter
+`training_design.implementation` in das neue Forschungsartefakt. Das macht die
+Backend-Provenienz auditierbar, bedeutet aber zugleich: Ein aktueller Rebuild ist
+absichtlich nicht byteidentisch mit dem historischen v1-Release. Seine Abnahme
+erfolgt innerhalb eines freigegebenen Dependency-Locks über numerische Parität,
+Backend-Metadaten und einen lock-spezifischen Referenzhash.
+
 ## Reproduzierbarkeit
 
 ```bash
+python3 -m venv .venv-ml
+. .venv-ml/bin/activate
+python3 -m pip install -e '.[ml]'
 python3 analyzer.py pd training-file verify \
   data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
 python3 analyzer.py pd training-file summary \
   data/training/pd/bankruptcy_pd_training_v1.jsonl.gz
 python3 analyzer.py pd train \
   --training-file data/training/pd/bankruptcy_pd_training_v1.jsonl.gz \
-  --output models/pd/american_listed_bankruptcy_pd12m_v1.json
+  --output reproduced_model.json
 python3 analyzer.py pd score examples/pd_model/apple_2024_request.json --human
 ```
+
+`reproduced_model.json` ist ein neues Forschungsartefakt und darf die veröffentlichte
+v1-Datei nicht ohne gesonderten Release- und Validierungsprozess überschreiben.
 
 Optionaler Neuaufbau aus der gepinnten Autorenquelle:
 
@@ -169,8 +190,10 @@ python3 analyzer.py pd training-file build \
 python3 analyzer.py pd training-file verify out/bankruptcy_pd_training_v1.jsonl.gz
 ```
 
-v1.1.0 ändert nur Transport und Offline-Reproduktion. Modell-ID, Parameter und
-Modellversion bleiben v1.0.0; das Modellartefakt ist byteidentisch. Erwarteter SHA-256:
+Für den historischen Release `pd-model-v1.1.0` gilt weiterhin: v1.1.0 änderte nur
+Transport und damalige Standardbibliothek-Reproduktion. Modell-ID, Parameter und
+Modellversion blieben v1.0.0; das veröffentlichte Modellartefakt ist byteidentisch.
+Sein SHA-256 lautet:
 `c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`.
 
 Die Apple-Zahlen stammen aus dem
@@ -179,4 +202,5 @@ Die Apple-Zahlen stammen aus dem
 Die aktuelle Modul-, Daten- und Teststruktur ist in
 [`../architecture/repository-layout.de.md`](../architecture/repository-layout.de.md)
 dokumentiert. Die Modellversion bleibt trotz der organisatorischen Pfadänderung
-unverändert v1.0.0.
+unverändert v1.0.0; ein neuer ML-Rebuild wird erst durch einen eigenen Release zum
+veröffentlichten Scoringartefakt.

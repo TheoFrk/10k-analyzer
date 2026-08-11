@@ -36,6 +36,19 @@ Git ignoriert. Kleine autoritative Referenzdateien, SEC-Ergebnisbundles, Manifes
 und Pruefsummen bleiben versioniert und direkt pruefbar. Komplette Offline-Pakete
 liegen zusaetzlich in den im Katalog genannten GitHub Releases.
 
+Ein eigenes grosses Asset kann ohne Laden in den Arbeitsspeicher geteilt, geprüft
+und wieder zusammengesetzt werden:
+
+```bash
+python3 analyzer.py files split QUELLE out/release-parts
+python3 analyzer.py files verify out/release-parts/DATEINAME.parts.json
+python3 analyzer.py files join out/release-parts/DATEINAME.parts.json AUSGABE
+```
+
+Das Manifest pinnt Dateiname, Gesamtgröße, Gesamthash sowie Größe und SHA-256 jedes
+Teils. Teile gehören in GitHub Releases, nicht als große Binärobjekte in normale
+Commits. Die vorhandenen 5-GB-Zenodo-Rohdaten bleiben beim Originalanbieter.
+
 ## Zielpfade
 
 | Datei oder Datenart | Vorgesehener Pfad |

@@ -1,6 +1,11 @@
-"""Deterministic standard-library mathematics for binary PD-style models."""
+"""Portable PD inference plus lazy training and metric adapters.
+
+Artifact scoring intentionally stays standard-library-only.  NumPy, Pandas, and
+scikit-learn are imported only when a fitting or sklearn metric function is used.
+"""
 
 import argparse
+import importlib
 import json
 import logging
 import math
@@ -10,6 +15,22 @@ from typing import Iterable, Optional, Sequence
 
 
 LOGGER = logging.getLogger(__name__)
+
+ML_EXTRA_INSTALL_COMMAND = "python -m pip install -e '.[ml]'"
+_OPTIONAL_ML_IMPORT_ROOTS = frozenset(
+    {
+        "dateutil",
+        "joblib",
+        "numpy",
+        "pandas",
+        "pytz",
+        "scipy",
+        "six",
+        "sklearn",
+        "threadpoolctl",
+        "tzdata",
+    }
+)
 
 
 class PDMathError(ValueError):
@@ -77,6 +98,25 @@ class PrecisionAtKResult:
     precision: float
     boundary_score: float
     boundary_tied: bool
+
+
+def _ml_backend():
+    """Load the optional training stack without burdening artifact scoring."""
+    try:
+        ml_backend = importlib.import_module("tenk_analyzer.pd.ml_backend")
+    except ImportError as exc:
+        missing_root = (getattr(exc, "name", "") or "").partition(".")[0]
+        if missing_root in _OPTIONAL_ML_IMPORT_ROOTS:
+            raise PDMathError(
+                "PD-Training benötigt das optionale ML-Profil mit NumPy, pandas "
+                "und scikit-learn. Im Projektordner ausführen: "
+                f"{ML_EXTRA_INSTALL_COMMAND}"
+            ) from exc
+        detail = getattr(exc, "name", None) or type(exc).__name__
+        raise PDMathError(
+            f"ML-Backend kann wegen eines internen Importfehlers nicht geladen werden: {detail}"
+        ) from exc
+    return ml_backend
 
 
 def _numeric_value(value: object, location: str, finite: bool = True) -> float:
@@ -201,57 +241,6 @@ def logit(probability: float) -> float:
     return math.log(value) - math.log1p(-value)
 
 
-def solve_linear_system(
-    matrix: Iterable[Iterable[float]],
-    right_hand_side: Iterable[float],
-    *,
-    pivot_tolerance: float = 1e-12,
-) -> tuple[float, ...]:
-    """Solve a square linear system by partial-pivot Gaussian elimination."""
-    rows = _materialize_matrix(matrix, "matrix")
-    vector = _materialize_vector(right_hand_side, "right_hand_side")
-    size = len(rows)
-    if any(len(row) != size for row in rows) or len(vector) != size:
-        raise PDMathError("matrix muss quadratisch und zum Vektor passend sein")
-    tolerance = _positive_float(pivot_tolerance, "pivot_tolerance")
-    scale = max(abs(value) for row in rows for value in row)
-    if scale == 0.0:
-        raise PDMathError("matrix ist singulär")
-    augmented = [list(row) + [vector[index]] for index, row in enumerate(rows)]
-    for column in range(size):
-        pivot_row = max(range(column, size), key=lambda index: abs(augmented[index][column]))
-        if abs(augmented[pivot_row][column]) <= tolerance * scale:
-            raise PDMathError("matrix ist singulär oder numerisch nicht lösbar")
-        augmented[column], augmented[pivot_row] = augmented[pivot_row], augmented[column]
-        pivot = augmented[column][column]
-        for row_index in range(column + 1, size):
-            factor = augmented[row_index][column] / pivot
-            augmented[row_index][column] = 0.0
-            for item_index in range(column + 1, size + 1):
-                augmented[row_index][item_index] -= factor * augmented[column][item_index]
-    return _back_substitution(augmented, scale, tolerance)
-
-
-def _back_substitution(
-    augmented: list[list[float]], scale: float, tolerance: float
-) -> tuple[float, ...]:
-    """Complete Gaussian elimination with validated back substitution."""
-    size = len(augmented)
-    solution = [0.0] * size
-    for row_index in range(size - 1, -1, -1):
-        pivot = augmented[row_index][row_index]
-        if abs(pivot) <= tolerance * scale:
-            raise PDMathError("matrix ist bei der Rückwärtssubstitution singulär")
-        remainder = math.fsum(
-            augmented[row_index][column] * solution[column]
-            for column in range(row_index + 1, size)
-        )
-        solution[row_index] = (augmented[row_index][-1] - remainder) / pivot
-        if not math.isfinite(solution[row_index]):
-            raise PDMathError("lineares Gleichungssystem erzeugt keinen endlichen Wert")
-    return tuple(solution)
-
-
 def _linear_score(parameters: Sequence[float], row: Sequence[float]) -> float:
     """Return intercept plus coefficient contributions with a stable summation."""
     if len(parameters) != len(row) + 1:
@@ -282,80 +271,11 @@ def _logistic_objective(
     return objective
 
 
-def _gradient_hessian(
-    parameters: Sequence[float], rows: Sequence[Sequence[float]], labels: Sequence[int], l2: float
-) -> tuple[list[float], list[list[float]]]:
-    """Return the unweighted mean gradient and Hessian for Newton updates."""
-    size = len(parameters)
-    gradient = [0.0] * size
-    hessian = [[0.0] * size for _ in range(size)]
-    for row, label in zip(rows, labels):
-        augmented = (1.0,) + tuple(row)
-        probability = sigmoid(_linear_score(parameters, row))
-        error = probability - label
-        weight = probability * (1.0 - probability)
-        for left in range(size):
-            gradient[left] += error * augmented[left]
-            for right in range(left + 1):
-                hessian[left][right] += weight * augmented[left] * augmented[right]
-    _finish_gradient_hessian(gradient, hessian, len(labels), l2, parameters)
-    return gradient, hessian
-
-
-def _finish_gradient_hessian(
-    gradient: list[float], hessian: list[list[float]], count: int, l2: float,
-    parameters: Sequence[float],
-) -> None:
-    """Average derivatives, mirror the Hessian, and add coefficient-only L2."""
-    size = len(gradient)
-    for left in range(size):
-        gradient[left] /= count
-        if left > 0:
-            gradient[left] += l2 * parameters[left]
-        for right in range(left + 1):
-            hessian[left][right] /= count
-            hessian[right][left] = hessian[left][right]
-    for index in range(1, size):
-        hessian[index][index] += l2
-
-
-def _newton_candidate(
-    parameters: Sequence[float], step: Sequence[float], scale: float
-) -> tuple[float, ...]:
-    """Return one damped Newton candidate and reject non-finite parameters."""
-    candidate = tuple(value - scale * change for value, change in zip(parameters, step))
-    if not all(math.isfinite(value) for value in candidate):
-        raise PDMathConvergenceError("Newton-Schritt erzeugt nicht-endliche Parameter")
-    return candidate
-
-
-def _line_search(
-    parameters: Sequence[float], step: Sequence[float], gradient: Sequence[float],
-    rows: Sequence[Sequence[float]], labels: Sequence[int], l2: float, current: float,
-) -> tuple[tuple[float, ...], float, float]:
-    """Find a deterministic Armijo-damped Newton update."""
-    directional = math.fsum(left * right for left, right in zip(gradient, step))
-    if not math.isfinite(directional) or directional <= 0.0:
-        raise PDMathConvergenceError("Newton-Richtung ist keine Abstiegsrichtung")
-    scale = 1.0
-    for _ in range(50):
-        try:
-            candidate = _newton_candidate(parameters, step, scale)
-            candidate_objective = _logistic_objective(candidate, rows, labels, l2)
-        except PDMathError:
-            scale *= 0.5
-            continue
-        if candidate_objective <= current - 1e-4 * scale * directional:
-            return candidate, candidate_objective, scale
-        scale *= 0.5
-    raise PDMathConvergenceError("Newton-Line-Search findet keinen stabilen Schritt")
-
-
 def fit_logistic_regression(
     features: Iterable[Iterable[float]], labels: Iterable[int], *, l2_penalty: float = 0.01,
     max_iterations: int = 100, tolerance: float = 1e-8,
 ) -> LogisticModel:
-    """Fit deterministic unweighted L2-logistic regression by damped Newton updates."""
+    """Fit deterministic unweighted L2-logistic regression through sklearn."""
     rows = _materialize_matrix(features, "features")
     outcomes = _materialize_labels(labels)
     if len(rows) != len(outcomes):
@@ -365,24 +285,22 @@ def fit_logistic_regression(
     l2 = _positive_float(l2_penalty, "l2_penalty", allow_zero=True)
     iterations_limit = _positive_integer(max_iterations, "max_iterations")
     threshold = _positive_float(tolerance, "tolerance")
-    event_rate = math.fsum(outcomes) / len(outcomes)
-    parameters = (logit(event_rate),) + (0.0,) * len(rows[0])
-    objective = _logistic_objective(parameters, rows, outcomes, l2)
-    for iteration in range(1, iterations_limit + 1):
-        gradient, hessian = _gradient_hessian(parameters, rows, outcomes, l2)
-        if max(abs(value) for value in gradient) <= threshold:
-            return _build_logistic_model(parameters, l2, iteration - 1, objective)
-        step = solve_linear_system(hessian, gradient)
-        candidate, next_objective, _ = _line_search(
-            parameters, step, gradient, rows, outcomes, l2, objective
+    backend = _ml_backend()
+    try:
+        fitted = backend.fit_logistic_regression(
+            rows,
+            outcomes,
+            l2_penalty=l2,
+            max_iterations=iterations_limit,
+            tolerance=threshold,
         )
-        parameters, objective = candidate, next_objective
-    gradient, _ = _gradient_hessian(parameters, rows, outcomes, l2)
-    if max(abs(value) for value in gradient) <= threshold:
-        return _build_logistic_model(parameters, l2, iterations_limit, objective)
-    raise PDMathConvergenceError(
-        f"logistische Regression konvergiert nicht in {iterations_limit} Iterationen"
-    )
+    except backend.MLBackendConvergenceError as exc:
+        raise PDMathConvergenceError(str(exc)) from exc
+    except backend.MLBackendError as exc:
+        raise PDMathError(str(exc)) from exc
+    parameters = (fitted.intercept,) + fitted.coefficients
+    objective = _logistic_objective(parameters, rows, outcomes, l2)
+    return _build_logistic_model(parameters, l2, fitted.iterations, objective)
 
 
 def _build_logistic_model(
@@ -483,7 +401,7 @@ def _validate_calibrator(calibrator: PlattCalibrator) -> tuple[float, float]:
 
 
 def roc_auc(labels: Iterable[int], scores: Iterable[float]) -> float:
-    """Return ROC AUC by average ranks with exact handling of tied scores."""
+    """Return sklearn ROC AUC with tie handling after strict local validation."""
     outcomes = _materialize_labels(labels)
     values = _materialize_vector(scores, "scores")
     _validate_pair_lengths(outcomes, values)
@@ -491,28 +409,23 @@ def roc_auc(labels: Iterable[int], scores: Iterable[float]) -> float:
     negatives = len(outcomes) - positives
     if positives == 0 or negatives == 0:
         raise PDMathError("ROC AUC benötigt beide Zielklassen")
-    ordered = sorted(range(len(values)), key=lambda index: values[index])
-    positive_rank_sum = 0.0
-    start = 0
-    while start < len(ordered):
-        end = start + 1
-        while end < len(ordered) and values[ordered[end]] == values[ordered[start]]:
-            end += 1
-        average_rank = ((start + 1) + end) / 2.0
-        positive_rank_sum += average_rank * sum(
-            outcomes[ordered[index]] for index in range(start, end)
-        )
-        start = end
-    return (positive_rank_sum - positives * (positives + 1) / 2.0) / (positives * negatives)
+    backend = _ml_backend()
+    try:
+        return backend.roc_auc(outcomes, values)
+    except backend.MLBackendError as exc:
+        raise PDMathError(str(exc)) from exc
 
 
 def brier_score(labels: Iterable[int], probabilities: Iterable[float]) -> float:
-    """Return mean squared error of binary probability predictions."""
+    """Return sklearn's binary Brier score after strict local validation."""
     outcomes = _materialize_labels(labels)
     values = _probabilities(probabilities)
     _validate_pair_lengths(outcomes, values)
-    squared_errors = ((value - label) ** 2 for label, value in zip(outcomes, values))
-    return math.fsum(squared_errors) / len(outcomes)
+    backend = _ml_backend()
+    try:
+        return backend.brier_score(outcomes, values)
+    except backend.MLBackendError as exc:
+        raise PDMathError(str(exc)) from exc
 
 
 def log_loss(
@@ -533,28 +446,18 @@ def log_loss(
 
 
 def pr_auc(labels: Iterable[int], scores: Iterable[float]) -> float:
-    """Return grouped non-interpolated average precision as PR-AUC."""
+    """Return sklearn grouped non-interpolated average precision as PR-AUC."""
     outcomes = _materialize_labels(labels)
     values = _materialize_vector(scores, "scores")
     _validate_pair_lengths(outcomes, values)
     positives = sum(outcomes)
     if positives == 0:
         raise PDMathError("PR AUC benötigt mindestens ein positives Label")
-    ordered = sorted(range(len(values)), key=lambda index: values[index], reverse=True)
-    true_positives = 0
-    selected = 0
-    area = 0.0
-    start = 0
-    while start < len(ordered):
-        end = start + 1
-        while end < len(ordered) and values[ordered[end]] == values[ordered[start]]:
-            end += 1
-        group_positives = sum(outcomes[ordered[index]] for index in range(start, end))
-        true_positives += group_positives
-        selected += end - start
-        area += (group_positives / positives) * (true_positives / selected)
-        start = end
-    return area
+    backend = _ml_backend()
+    try:
+        return backend.average_precision(outcomes, values)
+    except backend.MLBackendError as exc:
+        raise PDMathError(str(exc)) from exc
 
 
 def calibration_bins(
@@ -670,13 +573,10 @@ def _assert_raises(callable_object: object) -> None:
 
 
 def run_self_tests() -> dict:
-    """Run deterministic smoke tests without external packages or files."""
+    """Run deterministic numerical smoke tests without external files."""
     _assert_close(sigmoid(1000.0), 1.0)
     _assert_close(sigmoid(-1000.0), 0.0)
     _assert_close(logit(0.5), 0.0)
-    solution = solve_linear_system(((3.0, 2.0), (1.0, 2.0)), (5.0, 5.0))
-    _assert_close(solution[0], 0.0)
-    _assert_close(solution[1], 2.5)
     rows = ((-2.0,), (-1.0,), (1.0,), (2.0,))
     labels = (0, 0, 1, 1)
     model = fit_logistic_regression(rows, labels, l2_penalty=0.1)
@@ -708,9 +608,8 @@ def _metric_self_tests(model: LogisticModel, calibrator: PlattCalibrator) -> dic
     if tied.precision != 0.0 or not tied.boundary_tied:
         raise AssertionError("Precision@k tie rule is inconsistent")
     _assert_raises(lambda: logit(1.0))
-    _assert_raises(lambda: solve_linear_system(((1.0, 1.0), (2.0, 2.0)), (1.0, 2.0)))
     return {
-        "status": "ok", "checks": 19, "logistic_iterations": model.iterations,
+        "status": "ok", "checks": 16, "logistic_iterations": model.iterations,
         "platt_iterations": calibrator.iterations, "roc_auc_expected": 0.75,
         "pr_auc_definition": "grouped_non_interpolated_average_precision",
     }
@@ -719,7 +618,7 @@ def _metric_self_tests(model: LogisticModel, calibrator: PlattCalibrator) -> dic
 def build_parser() -> argparse.ArgumentParser:
     """Build the standalone command-line parser."""
     parser = argparse.ArgumentParser(
-        description="Deterministische Standardbibliothek-Mathematik für binäre Modelle."
+        description="Portable Inferenz und geprüfte ML-Mathematik für binäre Modelle."
     )
     parser.add_argument(
         "--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"),
@@ -748,7 +647,7 @@ __all__ = (
     "PDMathError", "PlattCalibrator", "PrecisionAtKResult", "apply_platt", "brier_score",
     "calibration_bins", "fit_logistic_regression", "fit_platt_calibrator", "log_loss",
     "logit", "pr_auc", "precision_at_k", "predict", "predict_scores", "roc_auc",
-    "sigmoid", "solve_linear_system",
+    "sigmoid",
 )
 
 

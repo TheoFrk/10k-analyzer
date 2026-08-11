@@ -4,7 +4,10 @@ import contextlib
 import copy
 import hashlib
 import io
+import json
 import math
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +15,8 @@ from unittest import mock
 
 from tenk_analyzer import paths
 from tenk_analyzer.pd import dataset as pd_dataset
+from tenk_analyzer.pd import ml_backend
+from tenk_analyzer.pd import score as pd_score
 from tenk_analyzer.pd import train as pd_train
 from tenk_analyzer.pd import training_file as pd_training_file
 
@@ -21,6 +26,69 @@ TRAINING_FILE = paths.PD_TRAINING_DIR / "bankruptcy_pd_training_v1.jsonl.gz"
 RELEASED_MODEL = paths.PD_MODELS_DIR / "american_listed_bankruptcy_pd12m_v1.json"
 RELEASED_SIDECAR = RELEASED_MODEL.with_name(RELEASED_MODEL.name + ".sha256")
 EXPECTED_MODEL_SHA256 = "c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895"
+
+
+def assert_release_parity(
+    test_case: unittest.TestCase,
+    artifact: dict[str, object],
+) -> None:
+    """Bound numerical drift while keeping the published v1 bytes untouched."""
+    released = json.loads(RELEASED_MODEL.read_text(encoding="utf-8"))
+    test_case.assertEqual(
+        released["classifier"]["coefficient_feature_order"],
+        artifact["classifier"]["coefficient_feature_order"],
+    )
+    coefficient_delta = max(
+        abs(left - right)
+        for left, right in zip(
+            artifact["classifier"]["coefficients"],
+            released["classifier"]["coefficients"],
+        )
+    )
+    test_case.assertLessEqual(coefficient_delta, 1.0e-12)
+    for field in ("intercept", "training_objective"):
+        test_case.assertLessEqual(
+            abs(artifact["classifier"][field] - released["classifier"][field]),
+            1.0e-12,
+        )
+    for field in ("slope", "intercept", "calibration_event_rate"):
+        test_case.assertLessEqual(
+            abs(artifact["calibrator"][field] - released["calibrator"][field]),
+            1.0e-12,
+        )
+
+    for split_name in ("train", "calibration", "test"):
+        current = artifact["evaluation"]["splits"][split_name]
+        baseline = released["evaluation"]["splits"][split_name]
+        for field in (
+            "roc_auc",
+            "average_precision",
+            "brier_score",
+            "log_loss",
+            "mean_predicted_probability",
+            "predicted_events",
+            "ece_20_equal_width",
+        ):
+            test_case.assertLessEqual(
+                abs(current[field] - baseline[field]),
+                1.0e-12,
+                f"{split_name}.{field}",
+            )
+
+    example_dir = paths.PROJECT_ROOT / "examples" / "pd_model"
+    for request_path in sorted(example_dir.glob("*_request.json")):
+        request = pd_score.read_json(request_path)
+        current_pd = pd_score.score_request(request, artifact)["bankruptcy_pd12m"][
+            "probability"
+        ]
+        released_pd = pd_score.score_request(request, released)["bankruptcy_pd12m"][
+            "probability"
+        ]
+        test_case.assertLessEqual(
+            abs(current_pd - released_pd),
+            1.0e-12,
+            request_path.name,
+        )
 
 
 class TrainingSourceCLITests(unittest.TestCase):
@@ -150,6 +218,57 @@ class TrainingSourceCLITests(unittest.TestCase):
             "Training fehlgeschlagen: Prüfsumme falsch\n",
             stderr.getvalue(),
         )
+
+    def test_missing_ml_extra_has_one_controlled_installation_message(self) -> None:
+        missing_numpy = ModuleNotFoundError("numpy missing", name="numpy")
+        with mock.patch.object(
+            pd_train.importlib,
+            "import_module",
+            side_effect=missing_numpy,
+        ):
+            with self.assertRaisesRegex(
+                pd_train.PDTrainingError,
+                r"python -m pip install -e '\.\[ml\]'",
+            ):
+                pd_train._load_ml_backend()
+
+    def test_internal_ml_import_error_is_not_reported_as_missing_extra(self) -> None:
+        internal_error = ImportError(
+            "broken project import",
+            name="tenk_analyzer.pd.internal_module",
+        )
+        with mock.patch.object(
+            pd_train.importlib,
+            "import_module",
+            side_effect=internal_error,
+        ):
+            with self.assertRaisesRegex(
+                pd_train.PDTrainingError,
+                "internen Importfehlers",
+            ) as raised:
+                pd_train._load_ml_backend()
+        self.assertNotIn("pip install", str(raised.exception))
+
+    def test_scoring_and_route_discovery_work_without_site_packages(self) -> None:
+        script = """
+from pathlib import Path
+from tenk_analyzer.cli import _routes
+from tenk_analyzer.pd import score
+routes = _routes()
+assert ('pd', 'score') in routes and ('pd', 'train') in routes
+model = score.load_model(score.DEFAULT_MODEL)
+request = score.read_json(Path('examples/pd_model/apple_2024_request.json'))
+result = score.score_request(request, model)
+assert result['bankruptcy_pd12m']['status'] == 'available_research_estimate'
+"""
+        completed = subprocess.run(
+            [sys.executable, "-S", "-c", script],
+            cwd=paths.PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(0, completed.returncode, completed.stderr)
 
 
 class CanonicalInputIdentityTests(unittest.TestCase):
@@ -355,7 +474,7 @@ class ArtifactSerializationTests(unittest.TestCase):
 
 @unittest.skipUnless(TRAINING_FILE.is_file(), "einzelne Trainingsdatei ist nicht lokal vorhanden")
 class ConsolidatedTrainingFileReproductionTests(unittest.TestCase):
-    """Pin the consolidated-file path to the exact released model bytes."""
+    """Pin deterministic training-file output and numerical release parity."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -363,13 +482,22 @@ class ConsolidatedTrainingFileReproductionTests(unittest.TestCase):
         cls.payload = pd_train.serialize_artifact(cls.artifact)
         cls.digest = hashlib.sha256(cls.payload).hexdigest()
 
-    def test_training_file_reproduces_released_bytes_and_hash(self) -> None:
-        self.assertEqual(EXPECTED_MODEL_SHA256, self.digest)
-        self.assertEqual(RELEASED_MODEL.read_bytes(), self.payload)
+    def test_training_file_preserves_release_compatibility_with_bounded_drift(self) -> None:
+        self.assertEqual(self.payload, pd_train.serialize_artifact(self.artifact))
+        self.assertNotEqual(RELEASED_MODEL.read_bytes(), self.payload)
+        self.assertEqual(
+            EXPECTED_MODEL_SHA256,
+            hashlib.sha256(RELEASED_MODEL.read_bytes()).hexdigest(),
+        )
         self.assertEqual(
             f"{EXPECTED_MODEL_SHA256}  {RELEASED_MODEL.name}\n",
             RELEASED_SIDECAR.read_text(encoding="utf-8"),
         )
+        self.assertEqual(
+            ml_backend.implementation_metadata(),
+            self.artifact["training_design"]["implementation"],
+        )
+        assert_release_parity(self, self.artifact)
 
     def test_training_file_keeps_original_source_provenance(self) -> None:
         provenance = self.artifact["data_provenance"]
@@ -416,7 +544,7 @@ class TrainingSourceEquivalenceTests(unittest.TestCase):
 
 @unittest.skipUnless(SOURCE.is_file(), "kanonische Realdaten sind nicht lokal vorhanden")
 class CanonicalTrainingReproductionTests(unittest.TestCase):
-    """Retrain once from the canonical CSV and pin the released artifact."""
+    """Retrain once from canonical CSV and bound drift from the v1 release."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -424,15 +552,20 @@ class CanonicalTrainingReproductionTests(unittest.TestCase):
         cls.payload = pd_train.serialize_artifact(cls.artifact)
         cls.digest = hashlib.sha256(cls.payload).hexdigest()
 
-    def test_real_training_reproduces_released_bytes_and_model_hash(self) -> None:
+    def test_real_training_is_deterministic_and_keeps_release_bytes_untouched(self) -> None:
         self.assertEqual(pd_dataset.CANONICAL_SHA256, pd_dataset.sha256_file(SOURCE))
-        self.assertEqual(EXPECTED_MODEL_SHA256, self.digest)
-        self.assertEqual(self.payload, RELEASED_MODEL.read_bytes())
+        self.assertNotEqual(EXPECTED_MODEL_SHA256, self.digest)
+        self.assertNotEqual(self.payload, RELEASED_MODEL.read_bytes())
+        self.assertEqual(
+            EXPECTED_MODEL_SHA256,
+            hashlib.sha256(RELEASED_MODEL.read_bytes()).hexdigest(),
+        )
         self.assertEqual(
             f"{EXPECTED_MODEL_SHA256}  {RELEASED_MODEL.name}\n",
             RELEASED_SIDECAR.read_text(encoding="utf-8"),
         )
         self.assertEqual(self.payload, pd_train.serialize_artifact(self.artifact))
+        assert_release_parity(self, self.artifact)
 
     def test_primary_test_metrics_match_pinned_expected_values(self) -> None:
         test = self.artifact["evaluation"]["splits"]["test"]
@@ -452,7 +585,7 @@ class CanonicalTrainingReproductionTests(unittest.TestCase):
         }
         for name, target in expected.items():
             with self.subTest(metric=name):
-                self.assertAlmostEqual(target, test[name], places=15)
+                self.assertAlmostEqual(target, test[name], places=12)
         self.assertEqual(
             [0.00810342198989936, 0.011581144153273729],
             test["observed_event_rate_wilson95"],
@@ -476,6 +609,7 @@ class CanonicalTrainingReproductionTests(unittest.TestCase):
         self.assertEqual([2012, 2014], design["calibration_years"])
         self.assertEqual([2015, 2018], design["untouched_test_years"])
         self.assertFalse(design["test_used_for_fitting_or_selection"])
+        self.assertEqual(ml_backend.implementation_metadata(), design["implementation"])
         self.assertEqual(pd_train.MODEL_L2_PENALTY, design["l2_penalty_fixed_before_test"])
         self.assertEqual(
             pd_train.CALIBRATION_L2_PENALTY,

@@ -14,9 +14,10 @@ Die Tests prüfen nicht nur, ob Funktionen ohne Fehler laufen. Sie pinnen fachli
 Erwartungswerte, Dateibytes, Hashes, zeitliche Trennung, Manipulationsgrenzen,
 Interpretationshinweise und kontrollierte Fehlerfälle.
 
-Die Suite verwendet `unittest` aus der Python-Standardbibliothek. Provideraufrufe
-werden im regulären Testlauf gemockt; ein Live-API-Test ist kein Bestandteil der
-reproduzierbaren Offline-Suite.
+Die Suite verwendet `unittest` als Test-Runner. Core- und Scoringtests laufen mit
+der Python-Standardbibliothek; Trainings-, Kalibrierungs- und zugehörige
+Modellmetriktests benötigen `.[ml]`. Provideraufrufe werden im regulären Testlauf
+gemockt; ein Live-API-Test ist kein Bestandteil der reproduzierbaren Offline-Suite.
 
 == Vollständiger Testlauf
 
@@ -24,14 +25,22 @@ Vom Repository-Root:
 
 [source,bash]
 ----
+python3 -m pip install -e '.[ml]'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 ----
 
-Die aktuelle Suite umfasst mindestens 268 Tests. Im vollständigen lokalen
-Datenbestand wird nur der bewusst separat zu aktivierende 1,3-GB-Vollhash-Test
-übersprungen. Ohne große Assets werden weitere datenabhängige Tests sichtbar
-übersprungen und nicht als bestanden ausgegeben. Die endgültige Test- und Skip-Zahl
-wird beim Release-Push mit der verwendeten Asset-Ausstattung protokolliert.
+Auf dem Bankrechner wird das Extra zuvor aus dem gehashten Nexus-Wheelhouse
+installiert. Im vollständigen lokalen Datenbestand wird nur der bewusst separat zu
+aktivierende 1,3-GB-Vollhash-Test übersprungen. Ohne große Assets werden weitere
+datenabhängige Tests sichtbar übersprungen und nicht als bestanden ausgegeben. Die
+endgültige Test- und Skip-Zahl wird beim Release-Push mit ML-Lock und verwendeter
+Asset-Ausstattung protokolliert.
+
+Die aktuelle lokale Abnahme mit vollständiger PD-Trainingsdatei lief sowohl am
+unteren freigegebenen Dependency-Rand (NumPy 2.1.3, pandas 2.2.3,
+scikit-learn 1.6.1) als auch am oberen geprüften Rand (NumPy 2.5.2, pandas 2.3.3,
+scikit-learn 1.8.0): jeweils `Ran 284 tests`, `OK (skipped=1)`. Damit sind 283
+Tests ausgeführt; nur der genannte 1,3-GB-Vollhash-Test blieb sichtbar aus.
 
 == Gezielte Testläufe
 
@@ -41,6 +50,7 @@ python3 -m unittest discover -s tests/pd -v
 python3 -m unittest discover -s tests/mda -v
 python3 -m unittest discover -s tests/sec -v
 python3 -m unittest discover -s tests/demo -v
+python3 -m unittest discover -s tests/artifacts -v
 ----
 
 Für einen schnellen Syntaxcheck aller Python-Dateien:
@@ -57,7 +67,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q analyzer.py tenk_analyzer tes
 |Schicht |Beispiele |Ziel
 
 |reine Mathematik
-|Sigmoid, Logit, lineare Gleichungslöser, Optimierer, Platt-Funktion, AUC, AP,
+|Sigmoid, Logit, Optimierer, Platt-Funktion, AUC, AP,
 Brier, LogLoss
 |Formeln und numerische Stabilität unabhängig von Dateien prüfen
 
@@ -79,7 +89,8 @@ Brier, LogLoss
 
 |Reproduktion
 |Training aus Einzelasset und Autoren-CSV
-|identische Modellbytes und Metriken erzeugen
+|numerische Parität, deterministische lock-spezifische Bytes und Backend-Provenienz
+prüfen
 
 |CLI-/Human-Output
 |Exitcodes, Dispatcher, Warnhinweise und verständliche Ausgabe
@@ -116,8 +127,7 @@ Brier, LogLoss
 `tests/pd/test_model_math.py` pinnt:
 
 * stabile Sigmoid-/Logit-Grenzen;
-* bekannte lineare Gleichungssysteme;
-* deterministische L2-logistische Fits;
+* kontrollierte scikit-learn-Fehler und deterministische L2-logistische Fits;
 * stärkere L2-Strafe verkleinert Koeffizienten;
 * Platt-Kalibrierung und ihre dokumentierte Formel;
 * ROC-AUC, gruppierte Average Precision, Precision@k, Brier, LogLoss,
@@ -129,10 +139,12 @@ Brier, LogLoss
 
 * genau eine Trainingsquelle ist zulässig;
 * nichtkanonische Daten werden unmissverständlich markiert;
-* kanonische Daten erzeugen byteidentisch das Release-Modell;
+* kanonische Daten erzeugen innerhalb eines freigegebenen ML-Locks deterministische
+  Forschungsartefakte mit numerischer Parität;
 * Testmetriken entsprechen den gepinnten Werten;
 * Metadaten beweisen train-only Vorverarbeitung und unangetasteten Test;
-* JSON und SHA-256-Sidecars sind deterministisch.
+* NumPy-, pandas- und scikit-learn-Versionen werden im Artefakt protokolliert;
+* JSON und SHA-256-Sidecars sind innerhalb desselben Locks deterministisch.
 
 === Scoring
 
@@ -145,7 +157,10 @@ Brier, LogLoss
 * Beiträge reproduzieren den linearen Score;
 * CIK-, Datums-, SEC-URL-, Einheiten- und Provenienzregeln;
 * manipulierte Modellbytes und Modellfelder werden abgelehnt;
-* eigene Modelle benötigen explizites Opt-in.
+* eigene Modelle benötigen explizites Opt-in;
+* kompaktes und striktes Apple-/Resilient-Schema ergeben dieselbe Modellrechnung;
+* Defaults und fehlende Finanzfelder des kompakten Schemas bleiben sichtbar;
+* der kompakte Quick-Fall ist einschließlich vollständigem Response-Hash gepinnt.
 
 == MD&A-Tests im Detail
 
@@ -169,6 +184,9 @@ Luna-Modellkennung und bereinigte HTTP-Fehler.
 
 `tests/mda/test_cli_layout.py` prüft zentrale Pfade, Dispatcher und konfliktfreie,
 idempotente Datenmigration.
+
+`tests/mda/test_portable.py` pinnt die aufgeteilte Portable-Fassade, begrenzt die
+Modulgrößen und führt eine bytegenaue synthetische Convert-/Verify-Strecke aus.
 
 == SEC- und Portable-Tests
 
@@ -194,6 +212,10 @@ python3 -m unittest tests.sec.test_default_events.PortableBundleExpectedValueTes
 Er liest ungefähr 1,3 GB. `10k portable verify` führt denselben inhaltlichen Zweck
 für das Bundle aus; beide nacheinander wären meist unnötige Doppelarbeit.
 
+`tests/artifacts/test_chunks.py` prüft Teilen, Manifest, Einzel-/Gesamthashes,
+bytegenaues Zusammensetzen, atomare Veröffentlichung, Korruption, Path-Traversal,
+GitHub-/Windows-taugliche Namen und Überschreibschutz.
+
 == Trainingsdatei prüfen
 
 [source,bash]
@@ -208,7 +230,7 @@ Der Verifier prüft unter anderem Manifest, kanonisches JSON, Recordanzahl,
 Reihenfolge, Target-/Splitlogik, numerische Typen, interne Hashes, Gzip-Header,
 Trunkierung und nachgestellte Daten.
 
-== Modell bytegenau reproduzieren
+== Aktuellen ML-Rebuild prüfen
 
 [source,bash]
 ----
@@ -218,12 +240,21 @@ python3 analyzer.py pd train \
 shasum -a 256 reproduced_model.json
 ----
 
-Erwartung:
+Ein neuer Lauf wird innerhalb des freigegebenen Dependency-Locks gegen numerische
+Referenzwerte, `training_design.implementation` und den lock-spezifischen
+Referenzhash geprüft. Dieser Hash wird erst mit dem zugehörigen Lock veröffentlicht.
 
-[source,text]
+Das unveränderte, vom Core-Scoring verwendete v1-Artefakt wird getrennt geprüft:
+
+[source,bash]
 ----
-c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895  reproduced_model.json
+shasum -a 256 models/pd/american_listed_bankruptcy_pd12m_v1.json
 ----
+
+Dessen veröffentlichter SHA-256 bleibt
+`c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895`.
+Ein aktueller ML-Rebuild darf diese Datei nicht ohne eigenen Releaseprozess
+überschreiben.
 
 == Feste fachliche Erwartungswerte
 
@@ -235,10 +266,13 @@ c2dbe6bd6face44bf326244c1b5f2459433d4efa1d56e4a283d15ef3a94ef895  reproduced_mod
 |Fictional Resilient |0,5884603625 % |niedrig
 |Fictional Stressed |0,9665882695 % |hoch
 |Fictional Severe |3,4790500754 % |sehr hoch
+|Fictional Quick (kompakt, sechs fehlende Werte) |0,8786350928 % |erhöht
 |===
 
 Die vollständigen Maschinenwerte und kanonischen Response-Hashes stehen in
-`examples/pd_model/expected_results.json`. MD&A-Erwartungen stehen getrennt in
+`examples/pd_model/expected_results.json`. Die drei kompakten Anfragen stehen mit
+eigenen vollständigen Response-Hashes in
+`examples/pd_model/simple_expected_results.json`. MD&A-Erwartungen stehen getrennt in
 `examples/mda_analysis/expected_results.json` und dürfen nicht als reale
 Risikoschwellen gelesen werden.
 

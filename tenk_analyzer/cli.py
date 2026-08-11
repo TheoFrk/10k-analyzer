@@ -10,6 +10,7 @@ Command = Callable[[list[str] | None], int]
 
 
 def _routes() -> dict[tuple[str, str], tuple[Command, str]]:
+    from .artifacts import chunks
     from . import layout
     from .demo import probability
     from .mda import analysis, config, portable, reader
@@ -21,6 +22,9 @@ def _routes() -> dict[tuple[str, str], tuple[Command, str]]:
             layout.main,
             "alte lokale Daten ohne Kopien in die neue Struktur verschieben",
         ),
+        ("files", "split"): (chunks.split_main, "große Datei in geprüfte Teile zerlegen"),
+        ("files", "verify"): (chunks.verify_main, "Dateiteile gegen ihr Manifest prüfen"),
+        ("files", "join"): (chunks.join_main, "geprüfte Dateiteile zusammensetzen"),
         ("10k", "config"): (config.main, "Pfade prüfen und Pipeline-Konfiguration anzeigen"),
         ("10k", "inspect"): (reader.main, "eine Roh-JSON-Datei streamend inspizieren"),
         ("10k", "analyze"): (

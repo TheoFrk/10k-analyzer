@@ -1,4 +1,22 @@
-# Third-party data notices
+# Third-party notices
+
+## Optional ML software stack
+
+The current training profile declares NumPy, pandas, and scikit-learn as optional
+dependencies. They are not vendored in this repository or embedded in the published
+v1 model JSON. Core scoring continues to use only the Python standard library.
+
+The direct packages use permissive upstream licenses (principally BSD-3-Clause),
+and their binary wheels can contain separately licensed native components. The
+resolved runtime chain can additionally contain SciPy, joblib, threadpoolctl,
+python-dateutil, pytz, tzdata, and six. Every approved Nexus wheel must retain its
+own `METADATA`, license files, notices, and component/SBOM information; this project
+does not replace or broaden those upstream licenses.
+
+The exact package versions and hashes are platform-specific and belong in the
+bank-approved Nexus lock and wheelhouse described in
+`docs/guides/nexus-offline-installation.de.md`. TensorFlow and PyTorch are not
+dependencies of the current project.
 
 ## `10k-fraud-detection` dataset
 

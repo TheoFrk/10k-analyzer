@@ -2,7 +2,6 @@
 
 import io
 import math
-import random
 import unittest
 from contextlib import redirect_stdout
 
@@ -43,54 +42,8 @@ class StableTransformTests(unittest.TestCase):
                     pdm.sigmoid(value)
 
 
-class LinearSolverTests(unittest.TestCase):
-    """Check exact systems, deterministic random systems, and singular guards."""
-
-    def test_known_system_has_expected_solution(self) -> None:
-        solution = pdm.solve_linear_system(((3.0, 2.0), (1.0, 2.0)), (5.0, 5.0))
-        self.assertAlmostEqual(0.0, solution[0], places=14)
-        self.assertAlmostEqual(2.5, solution[1], places=14)
-
-    def test_seeded_positive_definite_systems_recover_known_vectors(self) -> None:
-        generator = random.Random(20260807)
-        for size in range(1, 7):
-            base = [
-                [generator.uniform(-1.0, 1.0) for _ in range(size)]
-                for _ in range(size)
-            ]
-            matrix = [
-                [
-                    math.fsum(base[row][left] * base[row][right] for row in range(size))
-                    + (1.0 if left == right else 0.0)
-                    for right in range(size)
-                ]
-                for left in range(size)
-            ]
-            expected = [generator.uniform(-2.0, 2.0) for _ in range(size)]
-            right_hand_side = [
-                math.fsum(matrix[row][column] * expected[column] for column in range(size))
-                for row in range(size)
-            ]
-            actual = pdm.solve_linear_system(matrix, right_hand_side)
-            with self.subTest(size=size):
-                for observed, target in zip(actual, expected):
-                    self.assertAlmostEqual(target, observed, places=10)
-
-    def test_invalid_systems_raise_controlled_errors(self) -> None:
-        invalid_calls = (
-            lambda: pdm.solve_linear_system(((1.0, 1.0), (2.0, 2.0)), (1.0, 2.0)),
-            lambda: pdm.solve_linear_system(((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)), (1.0, 2.0)),
-            lambda: pdm.solve_linear_system(((1.0, 0.0), (0.0, 1.0)), (1.0,)),
-            lambda: pdm.solve_linear_system(((1.0, math.nan), (0.0, 1.0)), (1.0, 2.0)),
-            lambda: pdm.solve_linear_system(((1.0,),), (1.0,), pivot_tolerance=0.0),
-        )
-        for index, call in enumerate(invalid_calls):
-            with self.subTest(case=index), self.assertRaises(pdm.PDMathError):
-                call()
-
-
 class LogisticOptimizerTests(unittest.TestCase):
-    """Pin Newton fitting, coefficient-only L2, prediction, and determinism."""
+    """Pin sklearn fitting, coefficient-only L2, prediction, and determinism."""
 
     def test_fixed_fit_matches_expected_optimizer_values(self) -> None:
         model = pdm.fit_logistic_regression(
@@ -439,7 +392,6 @@ class PublicContractTests(unittest.TestCase):
             "predict_scores",
             "roc_auc",
             "sigmoid",
-            "solve_linear_system",
         }
         self.assertEqual(expected, set(pdm.__all__))
         self.assertTrue(issubclass(pdm.PDMathConvergenceError, pdm.PDMathError))
@@ -449,13 +401,13 @@ class PublicContractTests(unittest.TestCase):
         second = pdm.run_self_tests()
         self.assertEqual(first, second)
         self.assertEqual("ok", first["status"])
-        self.assertEqual(19, first["checks"])
+        self.assertEqual(16, first["checks"])
         output = io.StringIO()
         with redirect_stdout(output):
             status = pdm.main(["self-test"])
         self.assertEqual(0, status)
         self.assertEqual(
-            '{"checks":19,"logistic_iterations":5,"platt_iterations":5,'
+            '{"checks":16,"logistic_iterations":5,"platt_iterations":5,'
             '"pr_auc_definition":"grouped_non_interpolated_average_precision",'
             '"roc_auc_expected":0.75,"status":"ok"}\n',
             output.getvalue(),
